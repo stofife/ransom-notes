@@ -3,7 +3,10 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  Eye,
   FastForward,
+  Gavel,
+  Sparkles,
   ThumbsUp,
   Trophy,
   Vote,
@@ -19,6 +22,10 @@ interface JudgeScreenProps {
   isHost: boolean;
   onCastVote: (submissionId: string) => void;
   onHostEndVoting: () => void;
+  onReveal: (submissionId: string) => void;
+  onRevealAll: () => void;
+  onFocus: (submissionId: string | null) => void;
+  onPickWinner: (submissionId: string) => void;
   onNextRound: () => void;
 }
 
@@ -28,9 +35,19 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
   isHost,
   onCastVote,
   onHostEndVoting,
+  onReveal,
+  onRevealAll,
+  onFocus,
+  onPickWinner,
   onNextRound,
 }) => {
   const isResult = state.phase === 'ROUND_RESULT';
+  const isRotating = state.settings.judgingMode === 'rotating-judge';
+  const judge = isRotating ? state.players.find((p) => p.id === state.judgeId) : null;
+  const isJudge = isRotating && state.judgeId === myPlayerId;
+  const judgeDisconnected = isRotating && (!judge || !judge.connected);
+  const canJudgeControl = isRotating ? isJudge || (isHost && judgeDisconnected) : isHost;
+  const hasUnrevealed = state.submissions.some((s) => !s.revealed);
 
   const connectedPlayers = state.players.filter((p) => p.connected);
   const votedCount = connectedPlayers.filter((p) => p.hasVoted).length;
@@ -48,7 +65,7 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
       className="page-container"
       style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', alignItems: 'center' }}
     >
-      {/* Top Prompt + Group Voting Banner */}
+      {/* Top Prompt + Judging/Voting Status Banner */}
       <div
         style={{
           display: 'flex',
@@ -89,10 +106,10 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(244,234,210,0.72)' }}>
                 {state.championIds.length > 0
                   ? `Target score of ${state.settings.pointsToWin} reached!`
-                  : 'All authors and votes are revealed below. Used magnets have been refilled with fresh words.'}
+                  : 'All authors are revealed below. Used magnets have been replaced with fresh words.'}
               </p>
 
-              {isHost ? (
+              {(canJudgeControl || isHost) ? (
                 <button
                   type="button"
                   className={state.championIds.length > 0 ? 'btn btn-gold' : 'btn btn-primary'}
@@ -113,11 +130,48 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                 </button>
               ) : (
                 <div style={{ fontSize: '0.84rem', color: 'rgba(244,234,210,0.6)' }}>
-                  Waiting for the Host to start the next round...
+                  Waiting for {isRotating ? judge?.name || 'Judge' : 'the Host'} to start the next round...
                 </div>
               )}
             </>
+          ) : isRotating ? (
+            /* ROTATING JUDGE BANNER */
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: '#fcd34d',
+                  fontWeight: 800,
+                  fontSize: '1.08rem',
+                }}
+              >
+                <Gavel size={19} />
+                {canJudgeControl ? 'Your Turn to Judge!' : `${judge?.name || 'Judge'} is Judging`}
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(244,234,210,0.72)', lineHeight: 1.45 }}>
+                {canJudgeControl
+                  ? 'Flip each metal tray one by one, read it aloud, click a tray to highlight it for everyone, and pick the funniest note!'
+                  : 'All trays are shuffled anonymously! Read along as the Judge flips and highlights each Ransom Note.'}
+              </p>
+
+              {canJudgeControl && hasUnrevealed && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    sfx.playCardFlip();
+                    onRevealAll();
+                  }}
+                >
+                  <Eye size={15} /> Reveal All Trays
+                </button>
+              )}
+            </>
           ) : (
+            /* GROUP VOTING BANNER */
             <>
               <div
                 style={{
@@ -171,7 +225,6 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                 )}
               </div>
 
-              {/* Player vote status dots */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                 {connectedPlayers.map((p) => (
                   <span
@@ -198,8 +251,9 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
       {/* Trays Grid */}
       <div className="trays-grid">
         {state.submissions.map((sub, idx) => {
-          const isMyVote = !isResult && state.myVoteSubmissionId === sub.submissionId;
-          const canVoteThis = !isResult && !sub.isMine;
+          const isFocused = isRotating && !isResult && state.focusedSubmissionId === sub.submissionId;
+          const isMyVote = !isRotating && !isResult && state.myVoteSubmissionId === sub.submissionId;
+          const canVoteThis = !isRotating && !isResult && !sub.isMine;
 
           return (
             <div
@@ -213,11 +267,17 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
               <MagnetTray
                 magnets={sub.magnets}
                 editable={false}
+                revealed={sub.revealed}
+                canReveal={isRotating && canJudgeControl && !isResult}
+                onRevealClick={() => onReveal(sub.submissionId)}
+                focused={isFocused}
                 selected={isMyVote}
                 isWinner={sub.isWinner}
                 emptyHint="(blank stare — zero magnets placed)"
                 onTrayClick={
-                  canVoteThis
+                  isRotating && canJudgeControl && sub.revealed && !isResult
+                    ? () => onFocus(isFocused ? null : sub.submissionId)
+                    : canVoteThis
                     ? () => {
                         sfx.playMagnetSnap();
                         onCastVote(sub.submissionId);
@@ -254,31 +314,63 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                       )}
                     </div>
 
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        fontSize: '0.82rem',
-                        color: sub.isWinner ? '#fcd34d' : 'rgba(244,234,210,0.7)',
-                        fontWeight: 700,
-                      }}
-                      title={
-                        sub.voterNames.length > 0
-                          ? `Voted by: ${sub.voterNames.join(', ')}`
-                          : 'No votes'
-                      }
-                    >
-                      <ThumbsUp size={13} />
-                      <span>
-                        {sub.voteCount} vote{sub.voteCount === 1 ? '' : 's'}
-                      </span>
-                      {sub.voterNames.length > 0 && (
-                        <span style={{ fontWeight: 400, opacity: 0.72, fontSize: '0.76rem' }}>
-                          ({sub.voterNames.join(', ')})
+                    {!isRotating && (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          fontSize: '0.82rem',
+                          color: sub.isWinner ? '#fcd34d' : 'rgba(244,234,210,0.7)',
+                          fontWeight: 700,
+                        }}
+                        title={
+                          sub.voterNames.length > 0
+                            ? `Voted by: ${sub.voterNames.join(', ')}`
+                            : 'No votes'
+                        }
+                      >
+                        <ThumbsUp size={13} />
+                        <span>
+                          {sub.voteCount} vote{sub.voteCount === 1 ? '' : 's'}
                         </span>
-                      )}
-                    </div>
+                        {sub.voterNames.length > 0 && (
+                          <span style={{ fontWeight: 400, opacity: 0.72, fontSize: '0.76rem' }}>
+                            ({sub.voterNames.join(', ')})
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : isRotating ? (
+                  <>
+                    <span
+                      style={{
+                        fontSize: '0.82rem',
+                        color: isFocused ? '#fcd34d' : 'rgba(244,234,210,0.55)',
+                        fontWeight: isFocused ? 700 : 500,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      {isFocused && <Sparkles size={13} />}
+                      Note #{idx + 1}
+                      {sub.revealed && canJudgeControl ? ' • Click tray to highlight' : ''}
+                    </span>
+
+                    {canJudgeControl && sub.revealed && (
+                      <button
+                        type="button"
+                        className="btn btn-gold btn-sm"
+                        onClick={() => {
+                          sfx.playWinnerFanfare();
+                          onPickWinner(sub.submissionId);
+                        }}
+                      >
+                        <Trophy size={14} /> Pick Winner
+                      </button>
+                    )}
                   </>
                 ) : (
                   <>

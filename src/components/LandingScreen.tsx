@@ -236,10 +236,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
         <div className="table-panel" style={{ padding: '1rem 1.1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#f87171', fontWeight: 700, marginBottom: '0.35rem' }}>
-            <Flame size={16} /> 3. Everyone Votes
+            <Flame size={16} /> 3. Judge Crowns Winner
           </div>
           <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(244,234,210,0.68)', lineHeight: 1.45 }}>
-            Nobody sits out! All trays are revealed anonymously and the whole group votes for the funniest note.
+            Trays are revealed anonymously! Play with a Rotating Judge or switch to Whole-Group Voting in the lobby.
           </p>
         </div>
       </div>

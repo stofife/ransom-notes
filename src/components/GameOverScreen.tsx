@@ -189,9 +189,11 @@ export const GameOverScreen: React.FC<GameOverScreenProps> = ({
                     >
                       <span className="player-dot" style={{ background: win.winnerColor }} />
                       {win.winnerName}
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', opacity: 0.8 }}>
-                        • <ThumbsUp size={11} /> {win.voteCount}
-                      </span>
+                      {win.voteCount !== null && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', opacity: 0.8 }}>
+                          • <ThumbsUp size={11} /> {win.voteCount}
+                        </span>
+                      )}
                     </span>
                   </div>
 

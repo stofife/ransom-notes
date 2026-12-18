@@ -40,6 +40,7 @@ interface InternalSubmission {
   submissionId: string;
   playerId: string;
   magnets: PlacedMagnet[];
+  revealed: boolean;
   isWinner: boolean;
 }
 
@@ -50,6 +51,7 @@ export interface HostCallbacks {
 
 const DEFAULT_SETTINGS: GameSettings = {
   pack: 'standard',
+  judgingMode: 'rotating-judge',
   roundSeconds: 90,
   pointsToWin: 5,
   poolSize: 70,
@@ -76,10 +78,13 @@ export class HostEngine {
   private players: InternalPlayer[] = [];
   private deck: PromptCard[] = [];
   private roundNumber = 0;
+  private judgeIndex = -1;
+  private judgeId: string | null = null;
   private currentPrompt: PromptCard | null = null;
   private roundEndsAt: number | null = null;
   private submissions: InternalSubmission[] = [];
-  /** Map of voter playerId -> voted submissionId */
+  private focusedSubmissionId: string | null = null;
+  /** Map of voter playerId -> voted submissionId (used in group-vote mode) */
   private votes: Map<string, string> = new Map();
   private roundWinnerIds: string[] = [];
   private championIds: string[] = [];
@@ -222,30 +227,45 @@ export class HostEngine {
 
   private handleGuestMessage(conn: DataConnection, msg: ClientToHostMessage): void {
     switch (msg.type) {
-      case 'PING': {
+      case 'PING':
         this.sendToConn(conn, { type: 'PONG', sentAt: msg.sentAt });
         return;
-      }
-      case 'JOIN': {
+      case 'JOIN':
         this.handleJoin(conn, msg.playerId, msg.name);
         return;
-      }
-      case 'UPDATE_TRAY': {
+      case 'UPDATE_TRAY':
         this.updateTray(msg.playerId, msg.magnets);
         return;
-      }
-      case 'LOCK_IN': {
+      case 'LOCK_IN':
         this.setLockIn(msg.playerId, msg.locked, msg.magnets);
         return;
-      }
-      case 'REROLL_POOL': {
+      case 'REROLL_POOL':
         this.rerollPool(msg.playerId);
         return;
-      }
-      case 'CAST_VOTE': {
+      case 'CAST_VOTE':
         this.castVote(msg.playerId, msg.submissionId);
         return;
-      }
+      case 'JUDGE_REVEAL':
+        this.judgeReveal(msg.playerId, msg.submissionId);
+        return;
+      case 'JUDGE_REVEAL_ALL':
+        this.judgeRevealAll(msg.playerId);
+        return;
+      case 'JUDGE_FOCUS':
+        this.judgeFocus(msg.playerId, msg.submissionId);
+        return;
+      case 'JUDGE_PICK_WINNER':
+        this.judgePickWinner(msg.playerId, msg.submissionId);
+        return;
+      case 'JUDGE_REDRAW_PROMPT':
+        this.redrawPrompt(msg.playerId);
+        return;
+      case 'JUDGE_END_TIMER':
+        this.endTimer(msg.playerId);
+        return;
+      case 'NEXT_ROUND':
+        this.nextRound(msg.playerId);
+        return;
     }
   }
 
@@ -300,7 +320,7 @@ export class HostEngine {
     this.broadcastAll();
   }
 
-  // ---- Host-only Controls ----
+  // ---- Host-only Lobby & Match Controls ----
 
   public updateSettings(partial: Partial<GameSettings>): void {
     if (this.phase !== 'LOBBY') return;
@@ -333,10 +353,13 @@ export class HostEngine {
     const includeNsfw = this.settings.pack !== 'standard';
     this.deck = buildPromptDeck(this.settings.pack);
     this.roundNumber = 0;
+    this.judgeIndex = -1;
+    this.judgeId = null;
     this.history = [];
     this.championIds = [];
     this.roundWinnerIds = [];
     this.votes.clear();
+    this.focusedSubmissionId = null;
 
     for (const p of this.players) {
       p.score = 0;
@@ -353,9 +376,12 @@ export class HostEngine {
     this.clearTimers();
     this.phase = 'LOBBY';
     this.roundNumber = 0;
+    this.judgeIndex = -1;
+    this.judgeId = null;
     this.currentPrompt = null;
     this.roundEndsAt = null;
     this.submissions = [];
+    this.focusedSubmissionId = null;
     this.votes.clear();
     this.roundWinnerIds = [];
     this.championIds = [];
@@ -371,41 +397,28 @@ export class HostEngine {
     this.broadcastAll();
   }
 
-  public hostRedrawPrompt(): void {
-    if (this.phase !== 'BUILD') return;
-    if (this.players.some((p) => p.hasLockedIn)) return;
-
-    this.currentPrompt = this.drawNextPrompt();
-    if (this.settings.roundSeconds > 0) {
-      this.startBuildTimer();
-    }
-    this.broadcastAll();
-  }
-
-  public hostEndTimer(): void {
-    if (this.phase !== 'BUILD') return;
-    this.finishBuildPhase();
-  }
-
   public hostEndVoting(): void {
     if (this.phase !== 'VOTE') return;
     this.finishVotePhase();
   }
 
-  public nextRound(): void {
-    if (this.phase !== 'ROUND_RESULT') return;
-    if (this.championIds.length > 0) {
-      this.phase = 'GAME_OVER';
-      this.broadcastAll();
-      return;
-    }
-    this.startNewRound();
-  }
+  // ---- Shared Player & Judge Actions ----
 
-  // ---- Shared Player Actions ----
+  private canActAsJudge(playerId: string): boolean {
+    if (this.settings.judgingMode !== 'rotating-judge') {
+      return playerId === this.hostPlayerId;
+    }
+    if (playerId === this.judgeId) return true;
+    const judge = this.players.find((p) => p.id === this.judgeId);
+    if (playerId === this.hostPlayerId && (!judge || !judge.connected)) {
+      return true;
+    }
+    return false;
+  }
 
   public updateTray(playerId: string, magnets: PlacedMagnet[]): void {
     if (this.phase !== 'BUILD') return;
+    if (this.settings.judgingMode === 'rotating-judge' && playerId === this.judgeId) return;
     const player = this.players.find((p) => p.id === playerId);
     if (!player || player.hasLockedIn) return;
 
@@ -428,6 +441,7 @@ export class HostEngine {
 
   public setLockIn(playerId: string, locked: boolean, magnets: PlacedMagnet[]): void {
     if (this.phase !== 'BUILD') return;
+    if (this.settings.judgingMode === 'rotating-judge' && playerId === this.judgeId) return;
     const player = this.players.find((p) => p.id === playerId);
     if (!player) return;
 
@@ -447,6 +461,7 @@ export class HostEngine {
   public rerollPool(playerId: string): void {
     if (!this.settings.allowReroll) return;
     if (this.phase !== 'BUILD') return;
+    if (this.settings.judgingMode === 'rotating-judge' && playerId === this.judgeId) return;
     const player = this.players.find((p) => p.id === playerId);
     if (!player || player.hasUsedReroll || player.hasLockedIn) return;
 
@@ -457,19 +472,125 @@ export class HostEngine {
     this.broadcastAll();
   }
 
+  public redrawPrompt(playerId: string): void {
+    if (this.phase !== 'BUILD') return;
+    if (!this.canActAsJudge(playerId) && playerId !== this.hostPlayerId) return;
+    if (this.players.some((p) => p.hasLockedIn)) return;
+
+    this.currentPrompt = this.drawNextPrompt();
+    if (this.settings.roundSeconds > 0) {
+      this.startBuildTimer();
+    }
+    this.broadcastAll();
+  }
+
+  public endTimer(playerId: string): void {
+    if (this.phase !== 'BUILD') return;
+    if (!this.canActAsJudge(playerId) && playerId !== this.hostPlayerId) return;
+    this.finishBuildPhase();
+  }
+
+  // ---- Rotating Judge Actions ----
+
+  public judgeReveal(playerId: string, submissionId: string): void {
+    if (this.phase !== 'REVEAL_AND_JUDGE') return;
+    if (!this.canActAsJudge(playerId)) return;
+
+    const sub = this.submissions.find((s) => s.submissionId === submissionId);
+    if (!sub) return;
+    sub.revealed = true;
+    this.focusedSubmissionId = submissionId;
+    this.broadcastAll();
+  }
+
+  public judgeRevealAll(playerId: string): void {
+    if (this.phase !== 'REVEAL_AND_JUDGE') return;
+    if (!this.canActAsJudge(playerId)) return;
+
+    for (const s of this.submissions) {
+      s.revealed = true;
+    }
+    this.broadcastAll();
+  }
+
+  public judgeFocus(playerId: string, submissionId: string | null): void {
+    if (this.phase !== 'REVEAL_AND_JUDGE') return;
+    if (!this.canActAsJudge(playerId)) return;
+    this.focusedSubmissionId = submissionId;
+    this.broadcastAll();
+  }
+
+  public judgePickWinner(playerId: string, submissionId: string): void {
+    if (this.phase !== 'REVEAL_AND_JUDGE') return;
+    if (!this.canActAsJudge(playerId)) return;
+
+    const winningSub = this.submissions.find((s) => s.submissionId === submissionId);
+    if (!winningSub) return;
+
+    for (const s of this.submissions) {
+      s.revealed = true;
+      s.isWinner = s.submissionId === submissionId;
+    }
+
+    const winner = this.players.find((p) => p.id === winningSub.playerId);
+    const judge = this.players.find((p) => p.id === this.judgeId);
+    this.roundWinnerIds = [];
+
+    if (winner) {
+      winner.score += 1;
+      this.roundWinnerIds = [winner.id];
+      if (this.currentPrompt) {
+        this.history.push({
+          roundNumber: this.roundNumber,
+          prompt: this.currentPrompt,
+          judgeName: judge?.name || 'Judge',
+          winners: [
+            {
+              winnerId: winner.id,
+              winnerName: winner.name,
+              winnerColor: winner.color,
+              voteCount: null,
+              winningMagnets: [...winningSub.magnets],
+            },
+          ],
+        });
+      }
+      if (winner.score >= this.settings.pointsToWin) {
+        this.championIds = [winner.id];
+      }
+    }
+
+    this.refillSubmittedWords();
+    this.focusedSubmissionId = submissionId;
+    this.phase = 'ROUND_RESULT';
+    this.broadcastAll();
+  }
+
+  // ---- Group Vote Action ----
+
   public castVote(playerId: string, submissionId: string): void {
     if (this.phase !== 'VOTE') return;
     const voter = this.players.find((p) => p.id === playerId);
     if (!voter) return;
 
     const sub = this.submissions.find((s) => s.submissionId === submissionId);
-    if (!sub) return;
-    // Players cannot vote for their own tray
-    if (sub.playerId === playerId) return;
+    if (!sub || sub.playerId === playerId) return;
 
     this.votes.set(playerId, submissionId);
     this.broadcastAll();
     this.checkAllVoted();
+  }
+
+  public nextRound(playerId: string): void {
+    if (this.phase !== 'ROUND_RESULT') return;
+    if (!this.canActAsJudge(playerId) && playerId !== this.hostPlayerId) return;
+
+    if (this.championIds.length > 0) {
+      this.phase = 'GAME_OVER';
+      this.broadcastAll();
+      return;
+    }
+    this.startNewRound();
   }
 
   // ---- Internal Round Lifecycle ----
@@ -484,8 +605,27 @@ export class HostEngine {
   private startNewRound(): void {
     this.clearTimers();
     this.roundNumber += 1;
+
+    if (this.settings.judgingMode === 'rotating-judge') {
+      const total = this.players.length;
+      for (let step = 1; step <= total; step++) {
+        const candidateIdx = (this.judgeIndex + step) % total;
+        if (this.players[candidateIdx].connected) {
+          this.judgeIndex = candidateIdx;
+          break;
+        }
+      }
+      if (this.judgeIndex < 0 || this.judgeIndex >= total) {
+        this.judgeIndex = 0;
+      }
+      this.judgeId = this.players[this.judgeIndex].id;
+    } else {
+      this.judgeId = null;
+    }
+
     this.currentPrompt = this.drawNextPrompt();
     this.submissions = [];
+    this.focusedSubmissionId = null;
     this.votes.clear();
     this.roundWinnerIds = [];
 
@@ -517,19 +657,24 @@ export class HostEngine {
     }, ms + 150);
   }
 
+  private getActiveWriters(): InternalPlayer[] {
+    if (this.settings.judgingMode === 'rotating-judge') {
+      return this.players.filter((p) => p.connected && p.id !== this.judgeId);
+    }
+    return this.players.filter((p) => p.connected);
+  }
+
   private checkAllLockedIn(): void {
     if (this.phase !== 'BUILD') return;
-    const active = this.players.filter((p) => p.connected);
-    if (active.length === 0) return;
+    const writers = this.getActiveWriters();
+    if (writers.length === 0) return;
 
-    const allLocked = active.every((p) => p.hasLockedIn);
+    const allLocked = writers.every((p) => p.hasLockedIn);
     if (allLocked) {
       if (this.lockFinishTimer) clearTimeout(this.lockFinishTimer);
       this.lockFinishTimer = setTimeout(() => {
         if (this.phase === 'BUILD') {
-          const stillAllLocked = this.players
-            .filter((p) => p.connected)
-            .every((p) => p.hasLockedIn);
+          const stillAllLocked = this.getActiveWriters().every((p) => p.hasLockedIn);
           if (stillAllLocked) {
             this.finishBuildPhase();
           }
@@ -545,18 +690,24 @@ export class HostEngine {
     this.clearTimers();
     this.roundEndsAt = null;
     this.votes.clear();
+    this.focusedSubmissionId = null;
 
-    const participants = this.players.filter((p) => p.connected || p.tray.length > 0);
+    const isRotating = this.settings.judgingMode === 'rotating-judge';
+    const participants = this.players.filter((p) => {
+      if (isRotating && p.id === this.judgeId) return false;
+      return p.connected || p.tray.length > 0;
+    });
 
     const rawSubmissions: InternalSubmission[] = participants.map((p, idx) => ({
       submissionId: `sub-${this.roundNumber}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       playerId: p.id,
       magnets: [...p.tray],
+      revealed: !isRotating, // Face-down for dramatic flip in Rotating Judge; revealed immediately in Group Vote
       isWinner: false,
     }));
 
     this.submissions = shuffleArray(rawSubmissions);
-    this.phase = 'VOTE';
+    this.phase = isRotating ? 'REVEAL_AND_JUDGE' : 'VOTE';
     this.broadcastAll();
   }
 
@@ -588,7 +739,6 @@ export class HostEngine {
   private finishVotePhase(): void {
     this.clearTimers();
 
-    // Tally votes per submission
     const voteCounts = new Map<string, number>();
     for (const sub of this.submissions) {
       voteCounts.set(sub.submissionId, 0);
@@ -632,11 +782,11 @@ export class HostEngine {
       this.history.push({
         roundNumber: this.roundNumber,
         prompt: this.currentPrompt,
+        judgeName: null,
         winners,
       });
     }
 
-    // Check if anyone hit the target score (top scorers win if multiple cross simultaneously)
     const topScore = this.players.reduce((acc, p) => Math.max(acc, p.score), 0);
     if (topScore >= this.settings.pointsToWin) {
       this.championIds = this.players
@@ -644,7 +794,12 @@ export class HostEngine {
         .map((p) => p.id);
     }
 
-    // Refill only the word tiles each player actually used on their submitted tray
+    this.refillSubmittedWords();
+    this.phase = 'ROUND_RESULT';
+    this.broadcastAll();
+  }
+
+  private refillSubmittedWords(): void {
     const includeNsfw = this.settings.pack !== 'standard';
     for (const sub of this.submissions) {
       const p = this.players.find((pl) => pl.id === sub.playerId);
@@ -654,9 +809,6 @@ export class HostEngine {
         p.pool = refillWords(p.pool, usedIds, this.settings.poolSize, includeNsfw);
       }
     }
-
-    this.phase = 'ROUND_RESULT';
-    this.broadcastAll();
   }
 
   // ---- State Sanitization & Broadcast ----
@@ -679,7 +831,7 @@ export class HostEngine {
     const publicSubmissions: SubmissionPublic[] = this.submissions.map((sub) => {
       const author = this.players.find((p) => p.id === sub.playerId);
       const votersForSub: string[] = [];
-      if (showResults) {
+      if (showResults && this.settings.judgingMode === 'group-vote') {
         for (const [voterId, subId] of this.votes.entries()) {
           if (subId === sub.submissionId) {
             const voter = this.players.find((p) => p.id === voterId);
@@ -688,13 +840,16 @@ export class HostEngine {
         }
       }
 
+      const isRevealed = sub.revealed || showResults;
+
       return {
         submissionId: sub.submissionId,
         isMine: sub.playerId === player.id,
         playerId: showResults ? sub.playerId : null,
         playerName: showResults ? author?.name ?? 'Player' : null,
         playerColor: showResults ? author?.color ?? '#888' : null,
-        magnets: sub.magnets,
+        magnets: isRevealed ? sub.magnets : [],
+        revealed: isRevealed,
         voteCount: showResults ? votersForSub.length : 0,
         voterNames: votersForSub,
         isWinner: sub.isWinner,
@@ -707,6 +862,7 @@ export class HostEngine {
       settings: { ...this.settings },
       players: publicPlayers,
       roundNumber: this.roundNumber,
+      judgeId: this.judgeId,
       currentPrompt: this.currentPrompt,
       roundEndsAt: this.roundEndsAt,
       hostNow: Date.now(),
@@ -714,6 +870,7 @@ export class HostEngine {
       myTray: player.tray,
       myVoteSubmissionId: this.votes.get(player.id) ?? null,
       submissions: publicSubmissions,
+      focusedSubmissionId: this.focusedSubmissionId,
       canRedrawPrompt: this.phase === 'BUILD' && !this.players.some((p) => p.hasLockedIn),
       roundWinnerIds: this.roundWinnerIds,
       championIds: this.championIds,

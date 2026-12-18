@@ -147,10 +147,7 @@ export const App: React.FC = () => {
     kickPlayer: (id: string) => hostRef.current?.kickPlayer(id),
     startGame: () => hostRef.current?.startGame(),
     returnToLobby: () => hostRef.current?.returnToLobby(),
-    hostRedrawPrompt: () => hostRef.current?.hostRedrawPrompt(),
-    hostEndTimer: () => hostRef.current?.hostEndTimer(),
     hostEndVoting: () => hostRef.current?.hostEndVoting(),
-    nextRound: () => hostRef.current?.nextRound(),
     updateTray: (magnets: PlacedMagnet[]) => {
       if (mode === 'host') hostRef.current?.updateTray(playerId, magnets);
       else guestRef.current?.updateTray(magnets);
@@ -166,6 +163,34 @@ export const App: React.FC = () => {
     castVote: (submissionId: string) => {
       if (mode === 'host') hostRef.current?.castVote(playerId, submissionId);
       else guestRef.current?.castVote(submissionId);
+    },
+    judgeReveal: (subId: string) => {
+      if (mode === 'host') hostRef.current?.judgeReveal(playerId, subId);
+      else guestRef.current?.judgeReveal(subId);
+    },
+    judgeRevealAll: () => {
+      if (mode === 'host') hostRef.current?.judgeRevealAll(playerId);
+      else guestRef.current?.judgeRevealAll();
+    },
+    judgeFocus: (subId: string | null) => {
+      if (mode === 'host') hostRef.current?.judgeFocus(playerId, subId);
+      else guestRef.current?.judgeFocus(subId);
+    },
+    judgePickWinner: (subId: string) => {
+      if (mode === 'host') hostRef.current?.judgePickWinner(playerId, subId);
+      else guestRef.current?.judgePickWinner(subId);
+    },
+    redrawPrompt: () => {
+      if (mode === 'host') hostRef.current?.redrawPrompt(playerId);
+      else guestRef.current?.judgeRedrawPrompt();
+    },
+    endTimer: () => {
+      if (mode === 'host') hostRef.current?.endTimer(playerId);
+      else guestRef.current?.judgeEndTimer();
+    },
+    nextRound: () => {
+      if (mode === 'host') hostRef.current?.nextRound(playerId);
+      else guestRef.current?.nextRound();
     },
   };
 
@@ -226,6 +251,10 @@ export const App: React.FC = () => {
                     padding: '0.25rem 0.58rem',
                     fontSize: '0.8rem',
                     opacity: p.connected ? 1 : 0.45,
+                    borderColor:
+                      p.id === gameState.judgeId
+                        ? 'rgba(251, 191, 36, 0.65)'
+                        : undefined,
                   }}
                 >
                   <span className="player-dot" style={{ background: p.color }} />
@@ -303,18 +332,24 @@ export const App: React.FC = () => {
               onUpdateTray={actions.updateTray}
               onLockIn={actions.lockIn}
               onRerollPool={actions.rerollPool}
-              onHostRedrawPrompt={actions.hostRedrawPrompt}
-              onHostEndTimer={actions.hostEndTimer}
+              onRedrawPrompt={actions.redrawPrompt}
+              onEndTimer={actions.endTimer}
             />
           )}
 
-          {(gameState.phase === 'VOTE' || gameState.phase === 'ROUND_RESULT') && (
+          {(gameState.phase === 'REVEAL_AND_JUDGE' ||
+            gameState.phase === 'VOTE' ||
+            gameState.phase === 'ROUND_RESULT') && (
             <JudgeScreen
               state={gameState}
               myPlayerId={playerId}
               isHost={mode === 'host'}
               onCastVote={actions.castVote}
               onHostEndVoting={actions.hostEndVoting}
+              onReveal={actions.judgeReveal}
+              onRevealAll={actions.judgeRevealAll}
+              onFocus={actions.judgeFocus}
+              onPickWinner={actions.judgePickWinner}
               onNextRound={actions.nextRound}
             />
           )}

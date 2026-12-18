@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, Trophy } from 'lucide-react';
+import { Check, Eye, Trophy } from 'lucide-react';
 import { PlacedMagnet } from '../types/game';
 import { sfx } from '../utils/sounds';
 
@@ -9,6 +9,10 @@ interface MagnetTrayProps {
   editable?: boolean;
   locked?: boolean;
   isDragOver?: boolean;
+  revealed?: boolean;
+  canReveal?: boolean;
+  onRevealClick?: () => void;
+  focused?: boolean;
   selected?: boolean;
   isWinner?: boolean;
   emptyHint?: string;
@@ -23,6 +27,10 @@ export const MagnetTray: React.FC<MagnetTrayProps> = ({
   editable = false,
   locked = false,
   isDragOver = false,
+  revealed = true,
+  canReveal = false,
+  onRevealClick,
+  focused = false,
   selected = false,
   isWinner = false,
   emptyHint = 'Drag word magnets here — or tap any word below',
@@ -174,7 +182,7 @@ export const MagnetTray: React.FC<MagnetTrayProps> = ({
   const classes = [
     'magnet-tray',
     isDragOver ? 'is-drag-over' : '',
-    selected && !isWinner ? 'is-focused' : '',
+    (focused || selected) && !isWinner ? 'is-focused' : '',
     isWinner ? 'is-winner' : '',
     locked ? 'is-locked' : '',
   ]
@@ -206,68 +214,102 @@ export const MagnetTray: React.FC<MagnetTrayProps> = ({
         </div>
       )}
 
-      {magnets.length === 0 && (
-        <div className="tray-empty-hint">
-          <span>{isDragOver ? 'Release to snap magnet here!' : emptyHint}</span>
-        </div>
-      )}
-
-      {magnets.map((m) => {
-        const isDragging = draggingId === m.tileId;
-        const isRemoving = isDragging && draggingOutside;
-        return (
+      {!revealed ? (
+        <div className="tray-facedown">
           <div
-            key={m.tileId}
-            className={[
-              'tray-magnet',
-              m.category === 'suffix' ? 'is-suffix' : '',
-              editable && !locked ? 'interactive' : '',
-              isDragging ? 'is-dragging' : '',
-              isRemoving ? 'is-removing' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
             style={{
-              left: `${m.x}%`,
-              top: `${m.y}%`,
-              zIndex: m.zIndex,
-              transform: `rotate(${isDragging ? 0 : m.rotation}deg) scale(${isDragging ? 1.07 : 1})`,
+              fontFamily: 'var(--font-typewriter)',
+              fontSize: '1.08rem',
+              opacity: 0.72,
+              letterSpacing: '0.04em',
             }}
-            onPointerDown={(e) => handleMagnetPointerDown(e, m)}
-            onPointerMove={handleMagnetPointerMove}
-            onPointerUp={handleMagnetPointerUp}
-            onPointerCancel={handleMagnetPointerUp}
-            onContextMenu={(e) => {
-              if (editable && !locked && onRemoveMagnet) {
-                e.preventDefault();
-                sfx.playMagnetRemove();
-                onRemoveMagnet(m.tileId);
-              }
-            }}
-            title={
-              editable && !locked
-                ? 'Drag to move • Drag off tray or right-click to remove'
-                : undefined
-            }
           >
-            <span>{m.text}</span>
-            {editable && !locked && onRemoveMagnet && (
-              <button
-                type="button"
-                className="tray-magnet-remove"
-                aria-label={`Remove ${m.text}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  sfx.playMagnetRemove();
-                  onRemoveMagnet(m.tileId);
-                }}
-              >
-                ×
-              </button>
-            )}
+            [ TOP SECRET NOTE ]
           </div>
-        );
-      })}
+          {canReveal && onRevealClick ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                sfx.playCardFlip();
+                onRevealClick();
+              }}
+            >
+              <Eye size={15} /> Flip &amp; Read
+            </button>
+          ) : (
+            <span style={{ fontSize: '0.82rem', opacity: 0.5 }}>
+              Waiting for the Judge to reveal...
+            </span>
+          )}
+        </div>
+      ) : (
+        <>
+          {magnets.length === 0 && (
+            <div className="tray-empty-hint">
+              <span>{isDragOver ? 'Release to snap magnet here!' : emptyHint}</span>
+            </div>
+          )}
+
+          {magnets.map((m) => {
+            const isDragging = draggingId === m.tileId;
+            const isRemoving = isDragging && draggingOutside;
+            return (
+              <div
+                key={m.tileId}
+                className={[
+                  'tray-magnet',
+                  m.category === 'suffix' ? 'is-suffix' : '',
+                  editable && !locked ? 'interactive' : '',
+                  isDragging ? 'is-dragging' : '',
+                  isRemoving ? 'is-removing' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{
+                  left: `${m.x}%`,
+                  top: `${m.y}%`,
+                  zIndex: m.zIndex,
+                  transform: `rotate(${isDragging ? 0 : m.rotation}deg) scale(${isDragging ? 1.07 : 1})`,
+                }}
+                onPointerDown={(e) => handleMagnetPointerDown(e, m)}
+                onPointerMove={handleMagnetPointerMove}
+                onPointerUp={handleMagnetPointerUp}
+                onPointerCancel={handleMagnetPointerUp}
+                onContextMenu={(e) => {
+                  if (editable && !locked && onRemoveMagnet) {
+                    e.preventDefault();
+                    sfx.playMagnetRemove();
+                    onRemoveMagnet(m.tileId);
+                  }
+                }}
+                title={
+                  editable && !locked
+                    ? 'Drag to move • Drag off tray or right-click to remove'
+                    : undefined
+                }
+              >
+                <span>{m.text}</span>
+                {editable && !locked && onRemoveMagnet && (
+                  <button
+                    type="button"
+                    className="tray-magnet-remove"
+                    aria-label={`Remove ${m.text}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sfx.playMagnetRemove();
+                      onRemoveMagnet(m.tileId);
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </>
+      )}
     </div>
   );
 };

@@ -1,8 +1,11 @@
 export type PromptPack = 'standard' | 'nsfw' | 'mixed';
 
+export type JudgingMode = 'rotating-judge' | 'group-vote';
+
 export type GamePhase =
   | 'LOBBY'
   | 'BUILD'
+  | 'REVEAL_AND_JUDGE'
   | 'VOTE'
   | 'ROUND_RESULT'
   | 'GAME_OVER';
@@ -35,6 +38,7 @@ export interface PromptCard {
 
 export interface GameSettings {
   pack: PromptPack;
+  judgingMode: JudgingMode;
   roundSeconds: number; // 0 means unlimited
   pointsToWin: number;
   poolSize: number;
@@ -56,16 +60,17 @@ export interface PlayerPublic {
 
 export interface SubmissionPublic {
   submissionId: string;
-  /** True only for the receiving player's own submission so they can't vote for themselves */
+  /** True only for the receiving player's own submission */
   isMine: boolean;
-  /** Hidden (null) during VOTE for anonymity, revealed on ROUND_RESULT */
+  /** Hidden (null) during judging/voting for anonymity, revealed on ROUND_RESULT */
   playerId: string | null;
   playerName: string | null;
   playerColor: string | null;
   magnets: PlacedMagnet[];
-  /** Number of votes received (revealed on ROUND_RESULT) */
+  /** Used in rotating-judge mode for dramatic flip reveal */
+  revealed: boolean;
+  /** Used in group-vote mode (revealed on ROUND_RESULT) */
   voteCount: number;
-  /** Names of voters (revealed on ROUND_RESULT) */
   voterNames: string[];
   isWinner: boolean;
 }
@@ -74,13 +79,14 @@ export interface RoundWinnerSummary {
   winnerId: string;
   winnerName: string;
   winnerColor: string;
-  voteCount: number;
+  voteCount: number | null; // null in rotating-judge mode
   winningMagnets: PlacedMagnet[];
 }
 
 export interface RoundRecord {
   roundNumber: number;
   prompt: PromptCard;
+  judgeName: string | null;
   winners: RoundWinnerSummary[];
 }
 
@@ -93,6 +99,8 @@ export interface ClientGameState {
   settings: GameSettings;
   players: PlayerPublic[];
   roundNumber: number;
+  /** Active judge player ID in rotating-judge mode (null in group-vote mode) */
+  judgeId: string | null;
   currentPrompt: PromptCard | null;
   /** Host timestamp in ms when the BUILD phase ends (null if unlimited or not in BUILD) */
   roundEndsAt: number | null;
@@ -104,13 +112,15 @@ export interface ClientGameState {
   myTray: PlacedMagnet[];
   /** Which submission ID this player currently voted for during VOTE */
   myVoteSubmissionId: string | null;
-  /** Submitted trays during VOTE and ROUND_RESULT */
+  /** Submitted trays during REVEAL_AND_JUDGE, VOTE, and ROUND_RESULT */
   submissions: SubmissionPublic[];
-  /** Whether the host can still redraw the prompt (before anyone locks in) */
+  /** Highlighted submission ID controlled by the Judge in rotating-judge mode */
+  focusedSubmissionId: string | null;
+  /** Whether prompt can still be redrawn (before anyone locks in) */
   canRedrawPrompt: boolean;
-  /** Winner player IDs of the current round (set in ROUND_RESULT; supports ties) */
+  /** Winner player IDs of the current round (set in ROUND_RESULT) */
   roundWinnerIds: string[];
-  /** Overall champion player IDs (set in GAME_OVER; supports ties) */
+  /** Overall champion player IDs (set in GAME_OVER) */
   championIds: string[];
   /** History of winning trays across the match */
   history: RoundRecord[];
@@ -125,6 +135,13 @@ export type ClientToHostMessage =
   | { type: 'LOCK_IN'; playerId: string; locked: boolean; magnets: PlacedMagnet[] }
   | { type: 'REROLL_POOL'; playerId: string }
   | { type: 'CAST_VOTE'; playerId: string; submissionId: string }
+  | { type: 'JUDGE_REVEAL'; playerId: string; submissionId: string }
+  | { type: 'JUDGE_REVEAL_ALL'; playerId: string }
+  | { type: 'JUDGE_FOCUS'; playerId: string; submissionId: string | null }
+  | { type: 'JUDGE_PICK_WINNER'; playerId: string; submissionId: string }
+  | { type: 'JUDGE_REDRAW_PROMPT'; playerId: string }
+  | { type: 'JUDGE_END_TIMER'; playerId: string }
+  | { type: 'NEXT_ROUND'; playerId: string }
   | { type: 'PING'; playerId: string; sentAt: number };
 
 /**

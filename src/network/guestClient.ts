@@ -150,6 +150,34 @@ export class GuestClient {
     this.send({ type: 'CAST_VOTE', playerId: this.playerId, submissionId });
   }
 
+  public judgeReveal(submissionId: string): void {
+    this.send({ type: 'JUDGE_REVEAL', playerId: this.playerId, submissionId });
+  }
+
+  public judgeRevealAll(): void {
+    this.send({ type: 'JUDGE_REVEAL_ALL', playerId: this.playerId });
+  }
+
+  public judgeFocus(submissionId: string | null): void {
+    this.send({ type: 'JUDGE_FOCUS', playerId: this.playerId, submissionId });
+  }
+
+  public judgePickWinner(submissionId: string): void {
+    this.send({ type: 'JUDGE_PICK_WINNER', playerId: this.playerId, submissionId });
+  }
+
+  public judgeRedrawPrompt(): void {
+    this.send({ type: 'JUDGE_REDRAW_PROMPT', playerId: this.playerId });
+  }
+
+  public judgeEndTimer(): void {
+    this.send({ type: 'JUDGE_END_TIMER', playerId: this.playerId });
+  }
+
+  public nextRound(): void {
+    this.send({ type: 'NEXT_ROUND', playerId: this.playerId });
+  }
+
   public destroy(): void {
     this.destroyed = true;
     if (this.pingInterval) {

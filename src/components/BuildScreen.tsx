@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CheckCircle2,
   FastForward,
+  Gavel,
   Lock,
   RefreshCcw,
   Trash2,
@@ -23,8 +24,8 @@ interface BuildScreenProps {
   onUpdateTray: (magnets: PlacedMagnet[]) => void;
   onLockIn: (locked: boolean, magnets: PlacedMagnet[]) => void;
   onRerollPool: () => void;
-  onHostRedrawPrompt: () => void;
-  onHostEndTimer: () => void;
+  onRedrawPrompt: () => void;
+  onEndTimer: () => void;
 }
 
 export const BuildScreen: React.FC<BuildScreenProps> = ({
@@ -35,10 +36,16 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
   onUpdateTray,
   onLockIn,
   onRerollPool,
-  onHostRedrawPrompt,
-  onHostEndTimer,
+  onRedrawPrompt,
+  onEndTimer,
 }) => {
   const me = state.players.find((p) => p.id === myPlayerId);
+  const isRotating = state.settings.judgingMode === 'rotating-judge';
+  const judge = isRotating ? state.players.find((p) => p.id === state.judgeId) : null;
+  const isJudge = isRotating && state.judgeId === myPlayerId;
+  const judgeDisconnected = isRotating && (!judge || !judge.connected);
+  const canControlTimer = isJudge || isHost || judgeDisconnected;
+
   const trayRef = useRef<HTMLDivElement | null>(null);
 
   const [localTray, setLocalTray] = useState<PlacedMagnet[]>(state.myTray);
@@ -91,7 +98,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
 
   const handleSelectTile = useCallback(
     (tile: WordTile) => {
-      if (me?.hasLockedIn) return;
+      if (me?.hasLockedIn || isJudge) return;
       const current = localTrayRef.current;
       if (current.some((m) => m.tileId === tile.id)) return;
       const pos = computeNextMagnetPosition(current, tile.text, tile.category);
@@ -106,12 +113,12 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
       ];
       pushTrayUpdate(next, true);
     },
-    [me?.hasLockedIn, pushTrayUpdate]
+    [isJudge, me?.hasLockedIn, pushTrayUpdate]
   );
 
   const handleDropTileOnTray = useCallback(
     (tile: WordTile, xPct: number, yPct: number) => {
-      if (me?.hasLockedIn) return;
+      if (me?.hasLockedIn || isJudge) return;
       const current = localTrayRef.current;
       if (current.some((m) => m.tileId === tile.id)) return;
       const maxZ = current.reduce((acc, m) => Math.max(acc, m.zIndex), 0);
@@ -130,12 +137,12 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
       ];
       pushTrayUpdate(next, true);
     },
-    [me?.hasLockedIn, pushTrayUpdate]
+    [isJudge, me?.hasLockedIn, pushTrayUpdate]
   );
 
   const poolDrag = usePoolMagnetDrag({
     trayRef,
-    disabled: Boolean(me?.hasLockedIn),
+    disabled: Boolean(me?.hasLockedIn) || isJudge,
     onTapTile: handleSelectTile,
     onDropOnTray: handleDropTileOnTray,
   });
@@ -161,8 +168,9 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
     onLockIn(nextLocked, localTray);
   };
 
-  const connectedPlayers = state.players.filter((p) => p.connected);
-  const lockedCount = connectedPlayers.filter((p) => p.hasLockedIn).length;
+  const writers = state.players.filter((p) => (isRotating ? p.id !== state.judgeId : true));
+  const activeWriters = writers.filter((p) => p.connected);
+  const lockedCount = activeWriters.filter((p) => p.hasLockedIn).length;
 
   return (
     <div
@@ -179,7 +187,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
           gap: '1.25rem',
         }}
       >
-        {state.currentPrompt && <PromptCardView card={state.currentPrompt} compact />}
+        {state.currentPrompt && <PromptCardView card={state.currentPrompt} compact={!isJudge} />}
 
         <div
           style={{
@@ -209,6 +217,16 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
             />
           </div>
 
+          {isRotating && (
+            <div className="player-chip">
+              <Gavel size={14} color="#fcd34d" />
+              <span>
+                Judge: <strong>{judge?.name || '—'}</strong>
+                {isJudge ? ' (You)' : ''}
+              </span>
+            </div>
+          )}
+
           <div
             style={{
               display: 'flex',
@@ -222,11 +240,11 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
           >
             <CheckCircle2 size={14} color="#34d399" />
             <span>
-              Locked in: <strong>{lockedCount}</strong> / {connectedPlayers.length}
+              Locked in: <strong>{lockedCount}</strong> / {activeWriters.length}
             </span>
           </div>
 
-          {isHost && (
+          {!isJudge && canControlTimer && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
               {state.canRedrawPrompt && (
                 <button
@@ -234,17 +252,13 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
                   className="btn btn-ghost btn-sm"
                   onClick={() => {
                     sfx.playCardFlip();
-                    onHostRedrawPrompt();
+                    onRedrawPrompt();
                   }}
                 >
                   <RefreshCcw size={13} /> Redraw Prompt
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn-gold btn-sm"
-                onClick={onHostEndTimer}
-              >
+              <button type="button" className="btn btn-gold btn-sm" onClick={onEndTimer}>
                 <FastForward size={13} /> End Timer
               </button>
             </div>
@@ -252,81 +266,181 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
         </div>
       </div>
 
-      {/* Metal Tray + Controls */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '900px', width: '100%', margin: '0 auto' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-          <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto' }}>
-            <MagnetTray
-              containerRef={trayRef}
-              magnets={localTray}
-              editable={true}
-              locked={Boolean(me?.hasLockedIn)}
-              isDragOver={poolDrag.isOverTray}
-              onChangeMagnets={(next) => pushTrayUpdate(next, false)}
-              onRemoveMagnet={handleRemoveMagnet}
-            />
+      {isJudge ? (
+        /* ROTATING JUDGE WAITING VIEW */
+        <div
+          className="table-panel"
+          style={{
+            maxWidth: '680px',
+            width: '100%',
+            margin: '0.5rem auto',
+            padding: '1.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1.15rem',
+            alignItems: 'center',
+            textAlign: 'center',
+          }}
+        >
+          <div>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                color: '#fcd34d',
+                fontWeight: 800,
+                fontSize: '1.15rem',
+                marginBottom: '0.35rem',
+              }}
+            >
+              <Gavel size={20} /> You&apos;re the Judge This Round!
+            </div>
+            <p style={{ margin: 0, color: 'rgba(244,234,210,0.72)', fontSize: '0.92rem' }}>
+              Sit back while everyone panics and slaps magnets onto their trays. You&apos;ll flip them aloud and pick the funniest one!
+            </p>
           </div>
 
           <div
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.6rem',
-              maxWidth: '680px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+              gap: '0.65rem',
               width: '100%',
-              margin: '0 auto',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {writers.map((w) => (
+              <div
+                key={w.id}
+                style={{
+                  padding: '0.75rem 0.9rem',
+                  borderRadius: '12px',
+                  background: w.hasLockedIn
+                    ? 'rgba(16, 185, 129, 0.14)'
+                    : 'rgba(255, 255, 255, 0.04)',
+                  border: w.hasLockedIn
+                    ? '1px solid rgba(16, 185, 129, 0.45)'
+                    : '1px solid rgba(255, 255, 255, 0.1)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.3rem',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', width: '100%', justifyContent: 'space-between' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.9rem' }}>
+                    <span className="player-dot" style={{ background: w.color }} />
+                    {w.name}
+                  </span>
+                  {w.hasLockedIn && <CheckCircle2 size={16} color="#34d399" />}
+                </div>
+                <span style={{ fontSize: '0.78rem', color: 'rgba(244,234,210,0.62)' }}>
+                  {!w.connected
+                    ? 'Disconnected'
+                    : w.hasLockedIn
+                    ? `Locked in (${w.magnetCount} magnets)`
+                    : w.magnetCount > 0
+                    ? `Building... (${w.magnetCount} magnets placed)`
+                    : 'Scanning word pile...'}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', justifyContent: 'center' }}>
+            {state.canRedrawPrompt && (
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
-                disabled={Boolean(me?.hasLockedIn) || localTray.length === 0}
-                onClick={handleClearTray}
+                className="btn btn-ghost"
+                onClick={() => {
+                  sfx.playCardFlip();
+                  onRedrawPrompt();
+                }}
               >
-                <Trash2 size={14} /> Clear Tray
+                <RefreshCcw size={16} /> Redraw Prompt
               </button>
-              <span style={{ fontSize: '0.8rem', color: 'rgba(244,234,210,0.58)' }}>
-                {localTray.length} magnet{localTray.length === 1 ? '' : 's'} • Drag onto mat or tap words
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className={me?.hasLockedIn ? 'btn btn-ghost' : 'btn btn-success'}
-              onClick={handleToggleLock}
-            >
-              {me?.hasLockedIn ? (
-                <>
-                  <Unlock size={16} /> Locked In — Click to Edit
-                </>
-              ) : (
-                <>
-                  <Lock size={16} /> Lock In Note
-                </>
-              )}
+            )}
+            <button type="button" className="btn btn-gold" onClick={onEndTimer}>
+              <FastForward size={16} /> End Timer &amp; Judge Now
             </button>
           </div>
         </div>
+      ) : (
+        /* WRITER BUILD VIEW */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '900px', width: '100%', margin: '0 auto' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto' }}>
+              <MagnetTray
+                containerRef={trayRef}
+                magnets={localTray}
+                editable={true}
+                locked={Boolean(me?.hasLockedIn)}
+                isDragOver={poolDrag.isOverTray}
+                onChangeMagnets={(next) => pushTrayUpdate(next, false)}
+                onRemoveMagnet={handleRemoveMagnet}
+              />
+            </div>
 
-        {/* Word Magnet Pool */}
-        <WordPool
-          pool={state.myPool}
-          usedTileIds={usedTileIds}
-          disabled={Boolean(me?.hasLockedIn)}
-          canReroll={state.settings.allowReroll && !me?.hasUsedReroll}
-          activeDrag={poolDrag.activeDrag}
-          ghostRef={poolDrag.ghostRef}
-          tilePointerHandlers={poolDrag.tilePointerHandlers}
-          onSelectTile={handleSelectTile}
-          onReroll={() => {
-            setLocalTray([]);
-            onRerollPool();
-          }}
-        />
-      </div>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.6rem',
+                maxWidth: '680px',
+                width: '100%',
+                margin: '0 auto',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={Boolean(me?.hasLockedIn) || localTray.length === 0}
+                  onClick={handleClearTray}
+                >
+                  <Trash2 size={14} /> Clear Tray
+                </button>
+                <span style={{ fontSize: '0.8rem', color: 'rgba(244,234,210,0.58)' }}>
+                  {localTray.length} magnet{localTray.length === 1 ? '' : 's'} • Drag onto mat or tap words
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className={me?.hasLockedIn ? 'btn btn-ghost' : 'btn btn-success'}
+                onClick={handleToggleLock}
+              >
+                {me?.hasLockedIn ? (
+                  <>
+                    <Unlock size={16} /> Locked In — Click to Edit
+                  </>
+                ) : (
+                  <>
+                    <Lock size={16} /> Lock In Note
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <WordPool
+            pool={state.myPool}
+            usedTileIds={usedTileIds}
+            disabled={Boolean(me?.hasLockedIn)}
+            canReroll={state.settings.allowReroll && !me?.hasUsedReroll}
+            activeDrag={poolDrag.activeDrag}
+            ghostRef={poolDrag.ghostRef}
+            tilePointerHandlers={poolDrag.tilePointerHandlers}
+            onSelectTile={handleSelectTile}
+            onReroll={() => {
+              setLocalTray([]);
+              onRerollPool();
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 };

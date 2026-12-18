@@ -4,13 +4,15 @@ import {
   Copy,
   Crown,
   Flame,
+  Gavel,
   Link as LinkIcon,
   Play,
   Settings,
   UserX,
   Users,
+  Vote,
 } from 'lucide-react';
-import { ClientGameState, GameSettings, PromptPack } from '../types/game';
+import { ClientGameState, GameSettings, JudgingMode, PromptPack } from '../types/game';
 
 interface LobbyScreenProps {
   state: ClientGameState;
@@ -151,7 +153,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               <Users size={18} /> Players ({state.players.length}/10)
             </h2>
             <span style={{ fontSize: '0.78rem', color: 'rgba(244,234,210,0.55)' }}>
-              Group Voting
+              {state.settings.judgingMode === 'rotating-judge' ? 'Rotating Judge' : 'Group Voting'}
             </span>
           </div>
 
@@ -258,6 +260,64 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 Host controls
               </span>
             )}
+          </div>
+
+          {/* Judging Mode */}
+          <div>
+            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'rgba(244,234,210,0.72)', marginBottom: '0.4rem' }}>
+              Judging Mode
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.45rem' }}>
+              {(
+                [
+                  {
+                    value: 'rotating-judge' as JudgingMode,
+                    label: 'Rotating Judge',
+                    desc: 'Classic rules — 1 Judge picks winner',
+                    icon: Gavel,
+                  },
+                  {
+                    value: 'group-vote' as JudgingMode,
+                    label: 'Group Voting',
+                    desc: 'Everyone plays & votes each round',
+                    icon: Vote,
+                  },
+                ]
+              ).map((opt) => {
+                const active = state.settings.judgingMode === opt.value;
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={!isHost}
+                    onClick={() => onUpdateSettings({ judgingMode: opt.value })}
+                    style={{
+                      textAlign: 'left',
+                      padding: '0.58rem 0.72rem',
+                      borderRadius: '10px',
+                      border: active
+                        ? '1.5px solid #f4ead2'
+                        : '1px solid rgba(255,255,255,0.12)',
+                      background: active
+                        ? 'rgba(244, 234, 210, 0.14)'
+                        : 'rgba(255,255,255,0.03)',
+                      color: '#fff',
+                      opacity: !isHost && !active ? 0.55 : 1,
+                      cursor: isHost ? 'pointer' : 'default',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, fontSize: '0.86rem' }}>
+                      <Icon size={14} color={active ? '#fcd34d' : undefined} />
+                      {opt.label}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'rgba(244,234,210,0.62)', marginTop: '0.15rem' }}>
+                      {opt.desc}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Prompt Pack */}
