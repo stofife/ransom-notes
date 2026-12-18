@@ -1,0 +1,72 @@
+import type { PeerOptions } from 'peerjs';
+
+export const PEER_PREFIX = 'ransom-notes-v1-';
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function generateRoomCode(length = 4): string {
+  let code = '';
+  for (let i = 0; i < length; i++) {
+    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+export function roomCodeToPeerId(code: string): string {
+  return `${PEER_PREFIX}${code.trim().toUpperCase()}`;
+}
+
+export function getPeerOptions(): PeerOptions {
+  return {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+      ],
+    },
+  };
+}
+
+export const PLAYER_COLORS = [
+  '#e05a47', // terracotta red
+  '#3b82f6', // cobalt blue
+  '#10b981', // emerald
+  '#f59e0b', // amber
+  '#a855f7', // violet
+  '#ec4899', // rose
+  '#14b8a6', // teal
+  '#f97316', // orange
+  '#84cc16', // lime
+  '#06b6d4', // cyan
+];
+
+export function getOrCreatePlayerId(): string {
+  try {
+    const existing = sessionStorage.getItem('rn_player_id');
+    if (existing) return existing;
+    const fresh = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    sessionStorage.setItem('rn_player_id', fresh);
+    return fresh;
+  } catch {
+    return `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+}
+
+export function getSavedPlayerName(): string {
+  try {
+    return localStorage.getItem('rn_player_name') || '';
+  } catch {
+    return '';
+  }
+}
+
+export function savePlayerName(name: string): void {
+  try {
+    localStorage.setItem('rn_player_name', name);
+  } catch {
+    // ignore
+  }
+}

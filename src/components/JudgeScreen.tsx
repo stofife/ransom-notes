@@ -1,0 +1,328 @@
+import React from 'react';
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  FastForward,
+  ThumbsUp,
+  Trophy,
+  Vote,
+} from 'lucide-react';
+import { ClientGameState } from '../types/game';
+import { PromptCardView } from './PromptCard';
+import { MagnetTray } from './MagnetTray';
+import { sfx } from '../utils/sounds';
+
+interface JudgeScreenProps {
+  state: ClientGameState;
+  myPlayerId: string;
+  isHost: boolean;
+  onCastVote: (submissionId: string) => void;
+  onHostEndVoting: () => void;
+  onNextRound: () => void;
+}
+
+export const JudgeScreen: React.FC<JudgeScreenProps> = ({
+  state,
+  myPlayerId,
+  isHost,
+  onCastVote,
+  onHostEndVoting,
+  onNextRound,
+}) => {
+  const isResult = state.phase === 'ROUND_RESULT';
+
+  const connectedPlayers = state.players.filter((p) => p.connected);
+  const votedCount = connectedPlayers.filter((p) => p.hasVoted).length;
+
+  const winners = state.players.filter((p) => state.roundWinnerIds.includes(p.id));
+  const winnerHeadline =
+    winners.length === 0
+      ? `Round ${state.roundNumber} Complete`
+      : winners.length === 1
+      ? `${winners[0].name} wins Round ${state.roundNumber}!`
+      : `Tie! ${winners.map((w) => w.name).join(' & ')} split Round ${state.roundNumber}!`;
+
+  return (
+    <div
+      className="page-container"
+      style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', alignItems: 'center' }}
+    >
+      {/* Top Prompt + Group Voting Banner */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '1.25rem',
+          width: '100%',
+        }}
+      >
+        {state.currentPrompt && <PromptCardView card={state.currentPrompt} />}
+
+        <div
+          className="table-panel"
+          style={{
+            padding: '1.15rem 1.35rem',
+            maxWidth: '400px',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+          }}
+        >
+          {isResult ? (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: '#fcd34d',
+                  fontWeight: 800,
+                  fontSize: '1.12rem',
+                }}
+              >
+                <Trophy size={20} /> {winnerHeadline}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(244,234,210,0.72)' }}>
+                {state.championIds.length > 0
+                  ? `Target score of ${state.settings.pointsToWin} reached!`
+                  : 'All authors and votes are revealed below. Used magnets have been refilled with fresh words.'}
+              </p>
+
+              {isHost ? (
+                <button
+                  type="button"
+                  className={state.championIds.length > 0 ? 'btn btn-gold' : 'btn btn-primary'}
+                  onClick={() => {
+                    sfx.playCardFlip();
+                    onNextRound();
+                  }}
+                >
+                  {state.championIds.length > 0 ? (
+                    <>
+                      <Trophy size={17} /> See Final Results
+                    </>
+                  ) : (
+                    <>
+                      Next Round <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
+              ) : (
+                <div style={{ fontSize: '0.84rem', color: 'rgba(244,234,210,0.6)' }}>
+                  Waiting for the Host to start the next round...
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  color: '#fcd34d',
+                  fontWeight: 800,
+                  fontSize: '1.1rem',
+                }}
+              >
+                <Vote size={19} /> Vote for the Funniest Note!
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(244,234,210,0.74)', lineHeight: 1.45 }}>
+                Read every anonymous metal tray aloud with the group, then click your favorite (you can&apos;t vote for your own).
+              </p>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  flexWrap: 'wrap',
+                  paddingTop: '0.2rem',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    fontSize: '0.84rem',
+                    color: '#6ee7b7',
+                    fontWeight: 600,
+                  }}
+                >
+                  <CheckCircle2 size={15} />
+                  Votes cast: {votedCount} / {connectedPlayers.length}
+                </span>
+
+                {isHost && (
+                  <button
+                    type="button"
+                    className="btn btn-gold btn-sm"
+                    onClick={onHostEndVoting}
+                  >
+                    <FastForward size={13} /> End Voting
+                  </button>
+                )}
+              </div>
+
+              {/* Player vote status dots */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                {connectedPlayers.map((p) => (
+                  <span
+                    key={p.id}
+                    className="player-chip"
+                    style={{
+                      padding: '0.2rem 0.55rem',
+                      fontSize: '0.76rem',
+                      borderColor: p.hasVoted ? 'rgba(16, 185, 129, 0.5)' : undefined,
+                      background: p.hasVoted ? 'rgba(16, 185, 129, 0.14)' : undefined,
+                    }}
+                  >
+                    <span className="player-dot" style={{ background: p.color, width: 8, height: 8 }} />
+                    {p.name}
+                    {p.hasVoted && <Check size={12} color="#34d399" />}
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Trays Grid */}
+      <div className="trays-grid">
+        {state.submissions.map((sub, idx) => {
+          const isMyVote = !isResult && state.myVoteSubmissionId === sub.submissionId;
+          const canVoteThis = !isResult && !sub.isMine;
+
+          return (
+            <div
+              key={sub.submissionId}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.55rem',
+              }}
+            >
+              <MagnetTray
+                magnets={sub.magnets}
+                editable={false}
+                selected={isMyVote}
+                isWinner={sub.isWinner}
+                emptyHint="(blank stare — zero magnets placed)"
+                onTrayClick={
+                  canVoteThis
+                    ? () => {
+                        sfx.playMagnetSnap();
+                        onCastVote(sub.submissionId);
+                      }
+                    : undefined
+                }
+              />
+
+              {/* Footer bar under each metal tray */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                  padding: '0 0.35rem',
+                  minHeight: '36px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                {isResult && sub.playerName ? (
+                  <>
+                    <div
+                      className="player-chip"
+                      style={{ borderColor: sub.isWinner ? '#fbbf24' : undefined }}
+                    >
+                      <span
+                        className="player-dot"
+                        style={{ background: sub.playerColor || '#999' }}
+                      />
+                      <span style={{ fontWeight: 700 }}>{sub.playerName}</span>
+                      {sub.playerId === myPlayerId && (
+                        <span style={{ opacity: 0.65, fontSize: '0.75rem' }}>(You)</span>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        fontSize: '0.82rem',
+                        color: sub.isWinner ? '#fcd34d' : 'rgba(244,234,210,0.7)',
+                        fontWeight: 700,
+                      }}
+                      title={
+                        sub.voterNames.length > 0
+                          ? `Voted by: ${sub.voterNames.join(', ')}`
+                          : 'No votes'
+                      }
+                    >
+                      <ThumbsUp size={13} />
+                      <span>
+                        {sub.voteCount} vote{sub.voteCount === 1 ? '' : 's'}
+                      </span>
+                      {sub.voterNames.length > 0 && (
+                        <span style={{ fontWeight: 400, opacity: 0.72, fontSize: '0.76rem' }}>
+                          ({sub.voterNames.join(', ')})
+                        </span>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span
+                      style={{
+                        fontSize: '0.82rem',
+                        color: sub.isMine
+                          ? 'rgba(244,234,210,0.52)'
+                          : isMyVote
+                          ? '#6ee7b7'
+                          : 'rgba(244,234,210,0.68)',
+                        fontWeight: isMyVote || sub.isMine ? 700 : 500,
+                      }}
+                    >
+                      {sub.isMine ? 'Your Note (can’t self-vote)' : `Note #${idx + 1}`}
+                    </span>
+
+                    {canVoteThis && (
+                      <button
+                        type="button"
+                        className={isMyVote ? 'btn btn-success btn-sm' : 'btn btn-gold btn-sm'}
+                        onClick={() => {
+                          sfx.playMagnetSnap();
+                          onCastVote(sub.submissionId);
+                        }}
+                      >
+                        {isMyVote ? (
+                          <>
+                            <Check size={14} /> Voted
+                          </>
+                        ) : (
+                          <>
+                            <ThumbsUp size={14} /> Vote Funniest
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
