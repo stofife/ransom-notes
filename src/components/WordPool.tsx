@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RefreshCw, Search, Shuffle, X } from 'lucide-react';
 import { WordTile } from '../types/game';
 import { ActivePoolDrag } from '../hooks/usePoolMagnetDrag';
@@ -261,26 +262,28 @@ export const WordPool: React.FC<WordPoolProps> = ({
         )}
       </div>
 
-      {/* Floating Magnet Drag Ghost (smoothly tracks mouse or lifted above thumb on touch) */}
-      {activeDrag && (
-        <div
-          ref={ghostRef}
-          className={[
-            'drag-ghost-magnet',
-            activeDrag.tile.category === 'suffix' ? 'is-suffix' : '',
-            activeDrag.isOverTray ? 'is-over-tray' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          style={{
-            left: `${activeDrag.clientX}px`,
-            top: `${activeDrag.clientY}px`,
-            fontSize: `${activeDrag.previewFontSizePx}px`,
-          }}
-        >
-          {activeDrag.tile.text}
-        </div>
-      )}
+      {/* Floating Magnet Drag Ghost portaled to body so backdrop-filter ancestors never offset fixed coords */}
+      {activeDrag &&
+        createPortal(
+          <div
+            ref={ghostRef}
+            className={[
+              'drag-ghost-magnet',
+              activeDrag.tile.category === 'suffix' ? 'is-suffix' : '',
+              activeDrag.isOverTray ? 'is-over-tray' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={{
+              left: `${activeDrag.clientX}px`,
+              top: `${activeDrag.clientY}px`,
+              fontSize: `${activeDrag.previewFontSizePx}px`,
+            }}
+          >
+            {activeDrag.tile.text}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
