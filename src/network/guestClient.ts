@@ -20,6 +20,7 @@ export class GuestClient {
   private conn: DataConnection | null = null;
   private playerId: string;
   private playerName: string;
+  private preferredColor?: string;
   private roomCode: string;
   private callbacks: GuestCallbacks;
   private pingInterval: ReturnType<typeof setInterval> | null = null;
@@ -30,10 +31,12 @@ export class GuestClient {
     playerId: string,
     playerName: string,
     roomCode: string,
-    callbacks: GuestCallbacks
+    callbacks: GuestCallbacks,
+    preferredColor?: string | null
   ) {
     this.playerId = playerId;
     this.playerName = playerName.trim() || 'Player';
+    this.preferredColor = preferredColor || undefined;
     this.roomCode = roomCode.trim().toUpperCase();
     this.callbacks = callbacks;
   }
@@ -67,7 +70,12 @@ export class GuestClient {
           this.connectTimeout = null;
         }
         this.callbacks.onStatusChange('open');
-        this.send({ type: 'JOIN', playerId: this.playerId, name: this.playerName });
+        this.send({
+          type: 'JOIN',
+          playerId: this.playerId,
+          name: this.playerName,
+          color: this.preferredColor,
+        });
 
         this.pingInterval = setInterval(() => {
           this.send({ type: 'PING', playerId: this.playerId, sentAt: Date.now() });
@@ -132,6 +140,10 @@ export class GuestClient {
     if (this.conn && this.conn.open) {
       this.conn.send(msg);
     }
+  }
+
+  public setColor(color: string): void {
+    this.send({ type: 'SET_COLOR', playerId: this.playerId, color });
   }
 
   public updateTray(magnets: PlacedMagnet[]): void {

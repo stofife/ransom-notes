@@ -32,16 +32,35 @@ export function getPeerOptions(): PeerOptions {
 
 export const PLAYER_COLORS = [
   '#e05a47', // terracotta red
-  '#3b82f6', // cobalt blue
-  '#10b981', // emerald
-  '#f59e0b', // amber
-  '#a855f7', // violet
-  '#ec4899', // rose
-  '#14b8a6', // teal
-  '#f97316', // orange
+  '#ef4444', // crimson
+  '#f97316', // tangerine
+  '#f59e0b', // amber gold
   '#84cc16', // lime
+  '#10b981', // emerald
+  '#14b8a6', // teal
   '#06b6d4', // cyan
+  '#3b82f6', // cobalt blue
+  '#6366f1', // indigo
+  '#a855f7', // violet
+  '#ec4899', // hot pink
 ];
+
+export function getSavedPlayerColor(): string | null {
+  try {
+    const saved = localStorage.getItem('rn_player_color');
+    return saved && PLAYER_COLORS.includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePlayerColor(color: string): void {
+  try {
+    localStorage.setItem('rn_player_color', color);
+  } catch {
+    // ignore
+  }
+}
 
 export function getOrCreatePlayerId(): string {
   try {

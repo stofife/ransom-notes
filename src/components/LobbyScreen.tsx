@@ -6,6 +6,7 @@ import {
   Flame,
   Gavel,
   Link as LinkIcon,
+  Palette,
   Play,
   Settings,
   UserX,
@@ -13,6 +14,7 @@ import {
   Vote,
 } from 'lucide-react';
 import { ClientGameState, GameSettings, JudgingMode, PromptPack } from '../types/game';
+import { PLAYER_COLORS } from '../network/peerConfig';
 
 interface LobbyScreenProps {
   state: ClientGameState;
@@ -21,6 +23,7 @@ interface LobbyScreenProps {
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onStartGame: () => void;
   onKickPlayer: (playerId: string) => void;
+  onChangeColor: (color: string) => void;
 }
 
 export const LobbyScreen: React.FC<LobbyScreenProps> = ({
@@ -30,7 +33,12 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   onUpdateSettings,
   onStartGame,
   onKickPlayer,
+  onChangeColor,
 }) => {
+  const me = state.players.find((p) => p.id === myPlayerId);
+  const takenByOthers = new Set(
+    state.players.filter((p) => p.id !== myPlayerId).map((p) => p.color)
+  );
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -57,9 +65,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
   };
 
   const packOptions: { value: PromptPack; label: string; desc: string }[] = [
-    { value: 'standard', label: 'Standard', desc: '110+ hilariously awkward prompts' },
-    { value: 'nsfw', label: '18+ NSFW', desc: '90+ spicy & raunchy adult prompts + words' },
-    { value: 'mixed', label: 'Mixed Chaos', desc: 'Both Standard & NSFW decks shuffled together' },
+    { value: 'standard', label: 'Standard', desc: '220+ hilariously awkward prompts' },
+    { value: 'nsfw', label: '18+ NSFW', desc: '180+ spicy & raunchy adult prompts + words' },
+    { value: 'mixed', label: 'Mixed Chaos', desc: 'All 400+ Standard & NSFW prompts shuffled' },
   ];
 
   const canStart = state.players.length >= 2;
@@ -223,6 +231,67 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
               </div>
             ))}
           </div>
+
+          {/* Player Color Picker */}
+          {me && (
+            <div
+              style={{
+                marginTop: '1rem',
+                paddingTop: '0.9rem',
+                borderTop: '1px solid rgba(244, 234, 210, 0.12)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  color: 'rgba(244, 234, 210, 0.72)',
+                  marginBottom: '0.55rem',
+                }}
+              >
+                <Palette size={14} /> Your Color
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                {PLAYER_COLORS.map((color) => {
+                  const isMine = me.color === color;
+                  const taken = takenByOthers.has(color);
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => onChangeColor(color)}
+                      aria-label={`Select color ${color}`}
+                      title={taken ? 'In use by another player (still selectable)' : 'Pick color'}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        background: color,
+                        border: isMine
+                          ? '2.5px solid #faf2dc'
+                          : '2px solid rgba(0, 0, 0, 0.4)',
+                        boxShadow: isMine
+                          ? `0 0 0 2px ${color}, 0 3px 8px rgba(0,0,0,0.45)`
+                          : '0 2px 5px rgba(0,0,0,0.35)',
+                        opacity: taken && !isMine ? 0.45 : 1,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 0,
+                        transition: 'transform 0.12s ease, opacity 0.12s ease',
+                        transform: isMine ? 'scale(1.1)' : 'scale(1)',
+                      }}
+                    >
+                      {isMine && <Check size={14} color="#fff" strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {state.players.length < 3 && (
             <p

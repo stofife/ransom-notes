@@ -95,14 +95,24 @@ export class HostEngine {
   private voteFinishTimer: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
 
-  constructor(hostPlayerId: string, hostName: string, callbacks: HostCallbacks) {
+  constructor(
+    hostPlayerId: string,
+    hostName: string,
+    callbacks: HostCallbacks,
+    preferredColor?: string | null
+  ) {
     this.hostPlayerId = hostPlayerId;
     this.callbacks = callbacks;
+
+    const initialColor =
+      preferredColor && PLAYER_COLORS.includes(preferredColor)
+        ? preferredColor
+        : PLAYER_COLORS[0];
 
     this.players.push({
       id: hostPlayerId,
       name: hostName.trim() || 'Host',
-      color: PLAYER_COLORS[0],
+      color: initialColor,
       score: 0,
       isHost: true,
       connected: true,
@@ -231,7 +241,10 @@ export class HostEngine {
         this.sendToConn(conn, { type: 'PONG', sentAt: msg.sentAt });
         return;
       case 'JOIN':
-        this.handleJoin(conn, msg.playerId, msg.name);
+        this.handleJoin(conn, msg.playerId, msg.name, msg.color);
+        return;
+      case 'SET_COLOR':
+        this.setPlayerColor(msg.playerId, msg.color);
         return;
       case 'UPDATE_TRAY':
         this.updateTray(msg.playerId, msg.magnets);
@@ -269,7 +282,12 @@ export class HostEngine {
     }
   }
 
-  private handleJoin(conn: DataConnection, playerId: string, rawName: string): void {
+  private handleJoin(
+    conn: DataConnection,
+    playerId: string,
+    rawName: string,
+    preferredColor?: string
+  ): void {
     const cleanName = rawName.trim().slice(0, 18) || 'Player';
     const existing = this.players.find((p) => p.id === playerId);
 
@@ -285,6 +303,9 @@ export class HostEngine {
       existing.connected = true;
       if (this.phase === 'LOBBY') {
         existing.name = cleanName;
+        if (preferredColor && PLAYER_COLORS.includes(preferredColor)) {
+          existing.color = preferredColor;
+        }
       }
       this.broadcastAll();
       return;
@@ -298,8 +319,10 @@ export class HostEngine {
 
     const usedColors = new Set(this.players.map((p) => p.color));
     const color =
-      PLAYER_COLORS.find((c) => !usedColors.has(c)) ||
-      PLAYER_COLORS[this.players.length % PLAYER_COLORS.length];
+      preferredColor && PLAYER_COLORS.includes(preferredColor) && !usedColors.has(preferredColor)
+        ? preferredColor
+        : PLAYER_COLORS.find((c) => !usedColors.has(c)) ||
+          PLAYER_COLORS[this.players.length % PLAYER_COLORS.length];
 
     const includeNsfw = this.settings.pack !== 'standard';
     const newPlayer: InternalPlayer = {
@@ -414,6 +437,14 @@ export class HostEngine {
       return true;
     }
     return false;
+  }
+
+  public setPlayerColor(playerId: string, color: string): void {
+    if (!PLAYER_COLORS.includes(color)) return;
+    const player = this.players.find((p) => p.id === playerId);
+    if (!player) return;
+    player.color = color;
+    this.broadcastAll();
   }
 
   public updateTray(playerId: string, magnets: PlacedMagnet[]): void {

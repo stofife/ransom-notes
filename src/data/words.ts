@@ -1,34 +1,42 @@
 import { WordTile } from '../types/game';
 
 /**
- * Carefully balanced word bank inspired by the tabletop Ransom Notes game.
+ * Rich, balanced word bank inspired by the tabletop Ransom Notes game (1,250+ words).
  * Categorized so every player's dealt pool always has enough glue words,
  * suffixes, punchy verbs, hilarious nouns, and expressive adjectives.
  */
 
 export const GLUE_WORDS: string[] = [
-  'I', 'you', 'we', 'me', 'my', 'your', 'our', 'they', 'he', 'she', 'it', 'us',
-  'the', 'a', 'an', 'this', 'that', 'these', 'those', 'some', 'any', 'all', 'every',
-  'to', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'about', 'into', 'under',
-  'over', 'above', 'below', 'between', 'behind', 'along', 'through', 'without', 'around',
-  'is', 'are', 'was', 'were', 'be', 'been', 'am', 'will', 'would', 'can', 'could',
-  'should', 'must', 'might', 'have', 'has', 'had', 'do', 'does', 'did',
-  'not', 'no', 'yes', 'never', 'always', 'maybe', 'probably', 'definitely', 'barely',
-  'and', 'but', 'or', 'so', 'because', 'if', 'when', 'while', 'until', 'then', 'than',
-  'just', 'only', 'very', 'too', 'more', 'most', 'less', 'much', 'many', 'enough',
-  'now', 'here', 'there', 'today', 'tonight', 'again', 'soon', 'still', 'almost',
-  'please', 'sorry', 'oops', 'hey', 'hello', 'goodbye', 'wait', 'stop', 'listen',
-  'who', 'what', 'where', 'why', 'how', 'whose',
-  'my guy', "y'all", 'dude', 'bro', 'sir', 'ma\'am', 'boss', 'buddy', 'pal', 'babe',
-  'up', 'down', 'out', 'off', 'away', 'back', 'inside', 'outside', 'instead', 'actually',
-  'honestly', 'technically', 'basically', 'allegedly', 'suddenly', 'finally', 'unfortunately',
-  'don\'t', 'can\'t', 'won\'t', 'I\'m', 'you\'re', 'we\'re', 'it\'s', 'that\'s', 'let\'s',
-  'one', 'two', 'three', 'six', 'nine', 'ten', 'hundred', 'thousand', 'million', 'zero',
+  'I', 'you', 'we', 'me', 'my', 'your', 'our', 'they', 'he', 'she', 'it', 'us', 'them', 'him', 'her',
+  'the', 'a', 'an', 'this', 'that', 'these', 'those', 'some', 'any', 'all', 'every', 'each', 'both',
+  'to', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'about', 'into', 'under', 'onto', 'upon',
+  'over', 'above', 'below', 'between', 'behind', 'along', 'through', 'without', 'around', 'toward', 'against',
+  'is', 'are', 'was', 'were', 'be', 'been', 'am', 'will', 'would', 'can', 'could', 'shall',
+  'should', 'must', 'might', 'may', 'have', 'has', 'had', 'do', 'does', 'did', 'got', 'get',
+  'not', 'no', 'yes', 'never', 'always', 'maybe', 'probably', 'definitely', 'barely', 'hardly', 'nearly',
+  'and', 'but', 'or', 'so', 'because', 'if', 'when', 'while', 'until', 'then', 'than', 'unless', 'though',
+  'just', 'only', 'very', 'too', 'more', 'most', 'less', 'much', 'many', 'enough', 'quite', 'rather',
+  'now', 'here', 'there', 'today', 'tonight', 'tomorrow', 'yesterday', 'again', 'soon', 'still', 'almost',
+  'please', 'sorry', 'oops', 'hey', 'hello', 'goodbye', 'wait', 'stop', 'listen', 'behold', 'alas', 'yikes',
+  'who', 'what', 'where', 'why', 'how', 'whose', 'which', 'whoever', 'whatever', 'whenever', 'wherever',
+  'my guy', "y'all", 'dude', 'bro', 'bruh', 'bestie', 'fam', 'sir', "ma'am", 'boss', 'buddy', 'pal', 'babe', 'chief', 'king', 'queen',
+  'up', 'down', 'out', 'off', 'away', 'back', 'inside', 'outside', 'instead', 'actually', 'literally',
+  'honestly', 'technically', 'basically', 'allegedly', 'suddenly', 'finally', 'unfortunately', 'obviously',
+  'supposedly', 'lowkey', 'highkey', 'meanwhile', 'therefore', 'however', 'anyway', 'nonetheless', 'forever',
+  "don't", "can't", "won't", "I'm", "you're", "we're", "it's", "that's", "let's", "didn't", "doesn't",
+  "isn't", "aren't", "wasn't", "haven't", "shouldn't", "wouldn't", "couldn't", "ain't", 'cannot',
+  'everybody', 'nobody', 'someone', 'anyone', 'nothing', 'everything', 'something', 'somewhere', 'nowhere',
+  'myself', 'yourself', 'himself', 'herself', 'ourselves', 'themselves',
+  'uh', 'um', 'shh', 'psst', 'ayo', 'oof', 'ew', 'yum', 'whoa', 'dang', 'heck', 'welp', 'nope', 'yep', 'nah',
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'nine', 'ten', 'twelve', 'twenty', 'sixty', 'ninety',
+  'hundred', 'thousand', 'million', 'billion', 'zero', 'half', 'first', 'second', 'third', 'last', 'next',
 ];
 
 export const SUFFIX_WORDS: string[] = [
-  's', 's', 's', 'ed', 'ed', 'ing', 'ing', 'er', 'ly', 'y', "'s", 'es', 'est',
-  'ness', 'ful', 'less', 'ish', 'able', 'un', 're', 'mega', 'ultra', 'mini', 'anti', 'non',
+  's', 's', 's', 's', 'ed', 'ed', 'ed', 'ing', 'ing', 'ing', 'er', 'er', 'ly', 'ly', 'y', "'s",
+  'es', 'est', 'ness', 'ful', 'less', 'ish', 'able', 'ion', 'ment', 'ology', 'ity', 'ist', 'ism',
+  'ize', 'ous', 'ive', 'al', 'zilla', 'gate', 'core', 'un', 're', 'mega', 'ultra', 'mini', 'super',
+  'hyper', 'micro', 'anti', 'non', 'over', 'under', 'pseudo', 'semi', 'pro', 'max',
 ];
 
 export const VERB_WORDS: string[] = [
@@ -58,6 +66,37 @@ export const VERB_WORDS: string[] = [
   'trust', 'believe', 'pretend', 'lie', 'confess', 'admit', 'deny', 'blame', 'frame',
   'regret', 'panic', 'survive', 'perish', 'yeet', 'choke', 'gag', 'stuff', 'cram',
   'jam', 'shove', 'ram', 'thrust', 'pump', 'slurp', 'chomp', 'nibble', 'gnaw',
+  // Expanded action & comedy verbs
+  'slather', 'marinate', 'ferment', 'detonate', 'obliterate', 'bamboozle', 'gaslight',
+  'gatekeep', 'manifest', 'exorcise', 'embalm', 'mummify', 'interrogate', 'blackmail',
+  'extort', 'embezzle', 'launder', 'vandalize', 'trespass', 'loiter', 'heckle', 'roast',
+  'catfish', 'simp', 'flex', 'vibe', 'spiral', 'dissociate', 'flail', 'wobble', 'squelch',
+  'fester', 'curdle', 'congeal', 'evaporate', 'implode', 'combust', 'ricochet', 'catapult',
+  'harpoon', 'lasso', 'tackle', 'suplex', 'dropkick', 'headbutt', 'boop', 'bonk', 'honk',
+  'quack', 'hiss', 'growl', 'howl', 'screech', 'squawk', 'croak', 'squeak', 'rattle',
+  'sizzle', 'simmer', 'baste', 'whisk', 'knead', 'tenderize', 'deep fry', 'microwave',
+  'blend', 'compost', 'recycle', 'hoard', 'binge', 'doomscroll', 'procrastinate', 'overthink',
+  'overshare', 'traumatize', 'baffle', 'horrify', 'delight', 'enchant', 'hypnotize', 'brainwash',
+  'resurrect', 'ascend', 'teleport', 'levitate', 'summon', 'banish', 'smite', 'smother',
+  'dunk', 'toss', 'hurl', 'fling', 'launch', 'punt', 'slingshot', 'scoop', 'scrape',
+  'peel', 'slice', 'dice', 'chop', 'mince', 'grind', 'mash', 'whip', 'stir', 'mix',
+  'dip', 'dunk', 'coat', 'glaze', 'sprinkle', 'season', 'garnish', 'ferment', 'rot',
+  'spoil', 'stain', 'bleach', 'iron', 'steam', 'vacuum', 'mop', 'polish', 'buff',
+  'paint', 'sketch', 'sculpt', 'carve', 'knit', 'sew', 'stitch', 'patch', 'staple',
+  'charge', 'zap', 'shock', 'electrocute', 'radiate', 'mutate', 'evolve', 'devolve',
+  'shrink', 'expand', 'swell', 'bloat', 'deflate', 'burst', 'rupture', 'fracture',
+  'sprain', 'dislocate', 'bruise', 'scar', 'heal', 'cure', 'infect', 'contaminate',
+  'quarantine', 'evacuate', 'abandon', 'rescue', 'kidnap', 'ransom', 'bargain', 'haggle',
+  'gamble', 'bet', 'wager', 'cheat', 'scam', 'con', 'trick', 'prank', 'troll',
+  'sabotage', 'boycott', 'strike', 'rebel', 'overthrow', 'conquer', 'invade', 'colonize',
+  'defend', 'protect', 'guard', 'patrol', 'spy', 'eavesdrop', 'snitch', 'tattle',
+  'gossip', 'brag', 'boast', 'whine', 'complain', 'nag', 'scold', 'lecture', 'preach',
+  'debate', 'argue', 'bicker', 'fight', 'brawl', 'wrestle', 'duel', 'joust', 'fencing',
+  'park', 'drive', 'drift', 'reverse', 'accelerate', 'brake', 'honk', 'swerve', 'tow',
+  'fly', 'soar', 'glide', 'dive', 'swim', 'float', 'sink', 'drown', 'paddle', 'row',
+  'camp', 'hike', 'climb', 'jump', 'leap', 'hop', 'skip', 'stumble', 'skid', 'slide',
+  'nap', 'sleep', 'dream', 'wake', 'yawn', 'stretch', 'sneeze', 'cough', 'hiccup',
+  'faint', 'collapse', 'recover', 'celebrate', 'party', 'toast', 'cheer', 'applaud', 'boo',
 ];
 
 export const STANDARD_NOUNS: string[] = [
@@ -102,6 +141,45 @@ export const STANDARD_NOUNS: string[] = [
   'office', 'gym', 'bar', 'mall', 'motel', 'alley', 'swamp', 'cave', 'island', 'grave',
   'coffin', 'corpse', 'monster', 'beast', 'creature', 'freak', 'weirdo', 'idiot', 'genius',
   'loser', 'winner', 'hero', 'villain', 'victim', 'witness', 'suspect', 'ex', 'crush', 'lover',
+  // Expanded people, places, objects, animals, foods & pop-culture chaos
+  'florida man', 'karen', 'boomer', 'influencer', 'podcaster', 'dj', 'barista', 'bartender',
+  'bouncer', 'lifeguard', 'plumber', 'mechanic', 'barber', 'accountant', 'realtor', 'hr',
+  'fbi', 'cia', 'irs', 'tsa', 'hoa', 'dmv', 'airbnb', 'uber', 'costco', 'ikea', 'walmart',
+  'waffle house', 'taco bell', 'las vegas', 'florida', 'ohio', 'crawlspace', 'septic tank',
+  'porta potty', 'hot tub', 'waterbed', 'trampoline', 'bouncy castle', 'ball pit', 'jet ski',
+  'kayak', 'minivan', 'prius', 'limousine', 'hearse', 'forklift', 'bulldozer', 'submarine',
+  'blimp', 'ufo', 'time machine', 'ouija board', 'tarot', 'crystal', 'horoscope', 'manifesto',
+  'pyramid scheme', 'crypto', 'spreadsheet', 'powerpoint', 'zoom', 'group chat', 'voicemail',
+  'receipt', 'alibi', 'warrant', 'bail', 'parole', 'mugshot', 'autopsy', 'inheritance',
+  'prenup', 'alimony', 'mortgage', 'credit score', 'coupon', 'gift card', 'tip jar', 'ransom',
+  'hostage', 'accomplice', 'snitch', 'scapegoat', 'nemesis', 'sidekick', 'henchman', 'minion',
+  'troll', 'cryptid', 'bigfoot', 'mothman', 'kraken', 'yeti', 'centaur', 'mermaid', 'gnome',
+  'gargoyle', 'scarecrow', 'mannequin', 'puppet', 'furby', 'kazoo', 'accordion', 'bagpipes',
+  'trombone', 'banjo', 'gong', 'glitter', 'confetti', 'duct tape', 'zip tie', 'bubble wrap',
+  'tupperware', 'crocs', 'fanny pack', 'mullet', 'unibrow', 'mustache', 'toupee', 'dentures',
+  'monocle', 'trench coat', 'bathrobe', 'onesie', 'speedo', 'jorts', 'tuxedo', 'tiara', 'cape',
+  'casserole', 'meatloaf', 'spam', 'baloney', 'sardine', 'anchovy', 'oyster', 'squid', 'eel',
+  'alligator', 'capybara', 'platypus', 'sloth', 'llama', 'alpaca', 'ostrich', 'emu', 'flamingo',
+  'pelican', 'seagull', 'crow', 'owl', 'bat', 'skunk', 'badger', 'hyena', 'hippo', 'walrus',
+  'manatee', 'narwhal', 'blobfish', 'jellyfish', 'leech', 'tapeworm', 'maggot', 'flea', 'tick',
+  'mosquito', 'wasp', 'hornet', 'ant', 'termite', 'slug', 'snail', 'roomba', 'blender',
+  'toaster', 'microwave', 'fridge', 'freezer', 'dishwasher', 'laundry', 'mattress', 'futon',
+  'hammock', 'tent', 'sleeping bag', 'cooler', 'grill', 'fireworks', 'dynamite', 'grenade',
+  'laser', 'sword', 'katana', 'crossbow', 'catapult', 'shield', 'armor', 'helmet', 'crown',
+  'throne', 'castle', 'dungeon', 'tower', 'bridge', 'tunnel', 'highway', 'parking lot',
+  'buffet', 'bakery', 'pharmacy', 'casino', 'bowling alley', 'arcade', 'museum', 'library',
+  'stadium', 'concert', 'festival', 'carnival', 'parade', 'funeral home', 'daycare', 'sauna',
+  'spa', 'salon', 'laundromat', 'pawn shop', 'thrift store', 'garage sale', 'flea market',
+  'pancake', 'waffle', 'muffin', 'bagel', 'pretzel', 'popcorn', 'nachos', 'guacamole', 'salsa',
+  'chili', 'curry', 'ramen', 'sushi', 'dumpling', 'meatball', 'rib', 'wing', 'brisket',
+  'pudding', 'jello', 'ice cream', 'milkshake', 'smoothie', 'espresso', 'margarita', 'mimosa',
+  'champagne', 'whiskey', 'moonshine', 'energy drink', 'pickle juice', 'hot sauce', 'syrup',
+  'peanut butter', 'frosting', 'whipped cream', 'sprinkles', 'marshmallow', 'caramel',
+  'belly button', 'kneecap', 'shin', 'ankle', 'heel', 'knuckle', 'wrist', 'shoulder', 'spine',
+  'ribcage', 'jaw', 'chin', 'forehead', 'eyebrow', 'eyelash', 'nostril', 'cheekbone', 'gum',
+  'uvula', 'appendix', 'spleen', 'pancreas', 'vein', 'artery', 'muscle', 'tendon', 'cartilage',
+  'dandruff', 'plaque', 'phlegm', 'bile', 'pus', 'blister', 'callus', 'bruise', 'hickey',
+  'tattoo', 'piercing', 'scar', 'wrinkle', 'dimple', 'freckle', 'pimple', 'zit', 'blackhead',
 ];
 
 export const NSFW_NOUNS: string[] = [
@@ -114,14 +192,30 @@ export const NSFW_NOUNS: string[] = [
   'plug', 'toy', 'condom', 'lube', 'lubricant', 'panties', 'thong', 'lingerie', 'g-string',
   'stripper', 'pole', 'lapdance', 'hookup', 'bootycall', 'situationship', 'sugar daddy',
   'milf', 'dilf', 'daddy', 'mommy', 'mistress', 'dominatrix', 'sub', 'dom', 'safe word',
-  'fluid', 'juice', 'cream', 'load', 'cum', 'jizz', 'nut', 'spit', 'sweat', 'musk',
+  'fluid', 'juice', 'cream', 'load', 'cum', 'jizz', 'spit', 'sweat', 'musk',
   'hangover', 'walk of shame', 'pregnancy', 'std', 'herpes', 'chlamydia', 'rash', 'itch',
   'colon', 'bowel', 'rectum', 'anus', 'sphincter', 'enema', 'diarrhea', 'constipation',
   'shart', 'queef', 'bonk', 'smash', 'bang', 'boink', 'hump', 'grind', 'thrust', 'spank',
-  'choke', 'fondle', 'grope', 'strip', 'tease', 'moan', 'pant', 'edge', 'squirt', 'cream',
+  'choke', 'fondle', 'grope', 'strip', 'tease', 'moan', 'pant', 'edge', 'squirt',
   'tentacle', 'udder', 'teat', 'rump', 'loins', 'bosom', 'cleavage', 'jiggle', 'bounce',
-  'nude', 'sext', 'dick pic', 'onlyfans', 'tinder', 'grindr', 'brazzers', 'pornhub',
+  'nude', 'sext', 'dick pic', 'onlyfans', 'tinder', 'grindr', 'pornhub',
   'bedroom', 'dungeon', 'hot tub', 'backseat', 'janitor closet', 'motel room',
+  // Expanded spicy nouns
+  'whiskey dick', 'blue balls', 'morning wood', 'happy ending', 'mile high', 'one night stand',
+  'friends with benefits', 'hall pass', 'side piece', 'homewrecker', 'cougar', 'toyboy',
+  'sugar baby', 'escort', 'camgirl', 'peep show', 'glory hole', 'sex swing', 'sybian',
+  'fleshlight', 'buttplug', 'beads', 'nipple clamp', 'riding crop', 'flogger', 'spreader bar',
+  'latex', 'leather', 'fishnets', 'choker', 'pasties', 'corset', 'boxers', 'briefs',
+  'headboard', 'bedpost', 'mattress', 'wet spot', 'love stain', 'hickey', 'bite mark',
+  'claw mark', 'tan line', 'tramp stamp', 'brazilian', 'bush', 'landing strip', 'pubes',
+  'scrotum', 'testicle', 'gonad', 'prostate', 'g-spot', 'cervix', 'labia', 'areola',
+  'titty', 'jugs', 'melons', 'knockers', 'badonkadonk', 'dumptruck', 'cake', 'glutes',
+  'schlong', 'hog', 'anaconda', 'meat stick', 'trouser snake', 'chode', 'tip', 'foreskin',
+  'vasectomy', 'plan b', 'viagra', 'cialis', 'poppers', 'tequila', 'body shot', 'keg stand',
+  'beer goggles', 'drunk text', 'red flag', 'ick', 'body count', 'dry spell', 'rebound',
+  'ghosting', 'breadcrumbing', 'love bombing', 'cuffing season', 'hoe phase', 'roleplay',
+  'cosplay', 'foot pic', 'feet', 'armpit', 'sweatpants', 'grey sweatpants', 'playlist',
+  'incognito', 'browser history', 'camera roll', 'burner phone', 'whisper', 'dirty talk',
 ];
 
 export const STANDARD_ADJECTIVES: string[] = [
@@ -138,7 +232,7 @@ export const STANDARD_ADJECTIVES: string[] = [
   'new', 'old', 'ancient', 'vintage', 'broken', 'cracked', 'torn', 'ruined', 'destroyed',
   'haunted', 'cursed', 'blessed', 'sacred', 'evil', 'wicked', 'feral', 'wild', 'unhinged',
   'crazy', 'insane', 'chaotic', 'suspicious', 'sketchy', 'shady', 'illegal', 'forbidden',
-  'secret', 'hidden', 'invisible', 'obvious', 'awkward', 'embarrassing', 'cringe', 'weird',
+  'secret', 'hidden', 'invisible', 'obvious', 'awkward', 'embarrassing', 'cringe',
   'bizarre', 'ridiculous', 'absurd', 'stupid', 'dumb', 'smart', 'brilliant', 'genius',
   'good', 'bad', 'terrible', 'horrible', 'awful', 'worst', 'best', 'great', 'perfect',
   'supreme', 'deluxe', 'premium', 'fancy', 'cheap', 'free', 'expensive', 'bankrupt',
@@ -148,12 +242,34 @@ export const STANDARD_ADJECTIVES: string[] = [
   'lonely', 'single', 'married', 'divorced', 'pregnant', 'naked', 'nude', 'shirtless',
   'bald', 'hairy', 'fuzzy', 'furry', 'toothless', 'blind', 'deaf', 'loud', 'quiet', 'silent',
   'fast', 'slow', 'quick', 'sudden', 'gentle', 'rough', 'violent', 'aggressive', 'intense',
-  'tender', 'sweet', 'romantic', 'sensual', 'sexy', 'hot', 'ugly', 'gross', 'disgusting',
+  'tender', 'romantic', 'sensual', 'sexy', 'ugly', 'gross', 'disgusting',
   'majestic', 'glorious', 'epic', 'legendary', 'iconic', 'historic', 'tactical', 'official',
   'certified', 'professional', 'amateur', 'homemade', 'organic', 'boneless', 'edible',
   'inflatable', 'waterproof', 'radioactive', 'electric', 'magnetic', 'magical', 'fake',
   'real', 'extra', 'double', 'triple', 'maximum', 'minimum', 'total', 'complete', 'absolute',
   'unemployed', 'homeless', 'unwanted', 'accidental', 'mysterious', 'dramatic', 'tragic',
+  // Expanded hilarious adjectives
+  'artisanal', 'gluten-free', 'deep-fried', 'microwaved', 'pickled', 'smoked', 'candied',
+  'caffeinated', 'unfiltered', 'unsupervised', 'unlicensed', 'uninsured', 'unwashed',
+  'untamed', 'undercover', 'underground', 'overpriced', 'overcooked', 'overqualified',
+  'underdressed', 'underpaid', 'mediocre', 'subpar', 'questionable', 'dubious', 'bogus',
+  'janky', 'wonky', 'crooked', 'lopsided', 'hollow', 'dense', 'heavy', 'weightless',
+  'slippery', 'prickly', 'spiky', 'fuzzy', 'itchy', 'tingly', 'numb', 'sore', 'swollen',
+  'bloated', 'gassy', 'queasy', 'dizzy', 'delirious', 'paranoid', 'obsessed', 'petty',
+  'salty', 'dramatic', 'toxic', 'wholesome', 'cursed', 'blursed', 'medieval', 'victorian',
+  'futuristic', 'prehistoric', 'cosmic', 'galactic', 'interdimensional', 'demonic', 'angelic',
+  'ghostly', 'vampiric', 'robotic', 'atomic', 'nuclear', 'explosive', 'flammable', 'volatile',
+  'biodegradable', 'reusable', 'disposable', 'portable', 'foldable', 'wearable', 'edible',
+  'glow-in-the-dark', 'bluetooth', 'wireless', 'manual', 'automatic', 'industrial', 'commercial',
+  'residential', 'corporate', 'executive', 'royal', 'imperial', 'federal', 'local', 'regional',
+  'seasonal', 'limited-edition', 'collectible', 'secondhand', 'refurbished', 'knockoff',
+  'bootleg', 'discount', 'clearance', 'budget', 'luxury', 'boujee', 'classy', 'trashy',
+  'tacky', 'gaudy', 'neon', 'glittery', 'sparkly', 'shiny', 'rusty', 'dusty', 'crusty',
+  'musty', 'damp', 'swampy', 'tropical', 'arctic', 'volcanic', 'soggy', 'drizzly', 'windy',
+  'clumsy', 'graceful', 'nimble', 'sluggish', 'hyper', 'manic', 'chill', 'zen', 'chaotic',
+  'rogue', 'feral', 'rabid', 'venomous', 'poisonous', 'contagious', 'terminal', 'chronic',
+  'acute', 'mild', 'severe', 'extreme', 'radical', 'gnarly', 'tubular', 'groovy', 'spooky',
+  'creepy', 'eerie', 'ominous', 'sinister', 'menacing', 'threatening', 'hostile', 'passive',
 ];
 
 export const NSFW_ADJECTIVES: string[] = [
@@ -165,6 +281,18 @@ export const NSFW_ADJECTIVES: string[] = [
   'obscene', 'raunchy', 'spicy', 'curious', 'submissive', 'dominant', 'feral', 'rabid',
   'desperate', 'shameless', 'regrettable', 'questionable', 'sticky', 'crusty', 'moist',
   'sloppy', 'messy', 'vigorous', 'relentless', 'frantic', 'passionate', 'clumsy',
+  // Expanded spicy adjectives
+  'seductive', 'flirty', 'handsy', 'frisky', 'randy', 'rowdy', 'saucy', 'scandalous',
+  'sinful', 'wicked', 'depraved', 'unhinged', 'down bad', 'touch-starved', 'hungover',
+  'blackout', 'wasted', 'trashed', 'sloshed', 'buzzed', 'reckless', 'impulsive', 'toxic',
+  'caked up', 'thick', 'curvy', 'voluptuous', 'busty', 'ripped', 'shredded', 'dad-bod',
+  'hairless', 'bushy', 'trimmed', 'waxed', 'prickly', 'chafed', 'sore', 'bruised',
+  'tied up', 'blindfolded', 'gagged', 'spanked', 'choked', 'bitten', 'scratched', 'pinned',
+  'arched', 'bent', 'spread', 'straddled', 'mounted', 'pounded', 'railed', 'blasted',
+  'glazed', 'frosted', 'soaked', 'drenched', 'steaming', 'swollen', 'engorged', 'stiff',
+  'limp', 'flaccid', 'premature', 'marathon', 'acrobatic', 'flexible', 'stamina-free',
+  'squeaky', 'creaky', 'loud', 'muffled', 'echoing', 'public', 'secret', 'forbidden',
+  'anonymous', 'casual', 'exclusive', 'open', 'poly', 'bi-curious', 'experimental',
 ];
 
 function pickRandom<T>(arr: T[], count: number): T[] {
@@ -213,7 +341,6 @@ export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
     ? [...STANDARD_ADJECTIVES, ...NSFW_ADJECTIVES, ...NSFW_ADJECTIVES]
     : STANDARD_ADJECTIVES;
 
-  // Pick unique words within each category where possible (except suffixes where duplicates like 's' are great)
   const pickUnique = (source: string[], count: number): string[] => {
     const shuffled = shuffle(source);
     const chosen: string[] = [];

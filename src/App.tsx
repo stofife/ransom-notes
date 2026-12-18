@@ -5,7 +5,9 @@ import { HostEngine } from './network/hostEngine';
 import { GuestClient } from './network/guestClient';
 import {
   getOrCreatePlayerId,
+  getSavedPlayerColor,
   getSavedPlayerName,
+  savePlayerColor,
   savePlayerName,
 } from './network/peerConfig';
 import { RansomLogo } from './components/RansomLogo';
@@ -77,23 +79,28 @@ export const App: React.FC = () => {
     setErrorMessage(null);
     setConnecting(true);
 
-    const engine = new HostEngine(playerId, name, {
-      onStateChange: (st) => {
-        handleStateUpdate(st);
+    const engine = new HostEngine(
+      playerId,
+      name,
+      {
+        onStateChange: (st) => {
+          handleStateUpdate(st);
+        },
+        onStatusChange: (status, message) => {
+          if (status === 'open') {
+            setConnecting(false);
+            setMode('host');
+          } else if (status === 'error') {
+            setConnecting(false);
+            setErrorMessage(message || 'Failed to open WebRTC room.');
+            setMode('landing');
+            setGameState(null);
+            cleanupNetwork();
+          }
+        },
       },
-      onStatusChange: (status, message) => {
-        if (status === 'open') {
-          setConnecting(false);
-          setMode('host');
-        } else if (status === 'error') {
-          setConnecting(false);
-          setErrorMessage(message || 'Failed to open WebRTC room.');
-          setMode('landing');
-          setGameState(null);
-          cleanupNetwork();
-        }
-      },
-    });
+      getSavedPlayerColor()
+    );
     hostRef.current = engine;
     engine.start();
   };
@@ -104,22 +111,28 @@ export const App: React.FC = () => {
     setErrorMessage(null);
     setConnecting(true);
 
-    const client = new GuestClient(playerId, name, roomCode, {
-      onStateChange: (st) => {
-        handleStateUpdate(st);
-        setConnecting(false);
-        setMode('guest');
-      },
-      onStatusChange: (status, message) => {
-        if (status === 'error' || status === 'kicked' || status === 'closed') {
+    const client = new GuestClient(
+      playerId,
+      name,
+      roomCode,
+      {
+        onStateChange: (st) => {
+          handleStateUpdate(st);
           setConnecting(false);
-          setErrorMessage(message || 'Disconnected from room.');
-          setMode('landing');
-          setGameState(null);
-          cleanupNetwork();
-        }
+          setMode('guest');
+        },
+        onStatusChange: (status, message) => {
+          if (status === 'error' || status === 'kicked' || status === 'closed') {
+            setConnecting(false);
+            setErrorMessage(message || 'Disconnected from room.');
+            setMode('landing');
+            setGameState(null);
+            cleanupNetwork();
+          }
+        },
       },
-    });
+      getSavedPlayerColor()
+    );
     guestRef.current = client;
     client.connect();
   };
@@ -148,6 +161,11 @@ export const App: React.FC = () => {
     startGame: () => hostRef.current?.startGame(),
     returnToLobby: () => hostRef.current?.returnToLobby(),
     hostEndVoting: () => hostRef.current?.hostEndVoting(),
+    setPlayerColor: (color: string) => {
+      savePlayerColor(color);
+      if (mode === 'host') hostRef.current?.setPlayerColor(playerId, color);
+      else guestRef.current?.setColor(color);
+    },
     updateTray: (magnets: PlacedMagnet[]) => {
       if (mode === 'host') hostRef.current?.updateTray(playerId, magnets);
       else guestRef.current?.updateTray(magnets);
@@ -320,6 +338,7 @@ export const App: React.FC = () => {
               onUpdateSettings={actions.updateSettings}
               onStartGame={actions.startGame}
               onKickPlayer={actions.kickPlayer}
+              onChangeColor={actions.setPlayerColor}
             />
           )}
 

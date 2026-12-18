@@ -130,7 +130,8 @@ export interface ClientGameState {
  * Messages sent from Guest -> Host over PeerJS DataConnection
  */
 export type ClientToHostMessage =
-  | { type: 'JOIN'; playerId: string; name: string }
+  | { type: 'JOIN'; playerId: string; name: string; color?: string }
+  | { type: 'SET_COLOR'; playerId: string; color: string }
   | { type: 'UPDATE_TRAY'; playerId: string; magnets: PlacedMagnet[] }
   | { type: 'LOCK_IN'; playerId: string; locked: boolean; magnets: PlacedMagnet[] }
   | { type: 'REROLL_POOL'; playerId: string }
