@@ -31,6 +31,7 @@ const CATEGORY_LABELS: { key: CategoryFilter; label: string }[] = [
   { key: 'verb', label: 'Verbs' },
   { key: 'noun', label: 'Nouns' },
   { key: 'adj', label: 'Adj' },
+  { key: 'meth', label: 'Meth' },
 ];
 
 export const WordPool: React.FC<WordPoolProps> = ({

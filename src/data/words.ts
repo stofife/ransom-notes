@@ -59,7 +59,7 @@ export const CORE_SHORT_WORDS: string[] = [
   'our', 'our',
   'they', 'them', 'him',
   'have', 'has', 'had', 'got', 'get', 'will', 'just', 'like', 'from', 'into',
-  'too', 'now', 'how', 'why', 'who', 'yes', 'one', 'two',
+  'too', 'now', 'how', 'why', 'who', 'yes',
   "I'm", "it's", "don't", "can't", "you're", "we're", "that's", "let's",
 ];
 
@@ -85,8 +85,28 @@ export const EXTRA_GLUE_WORDS: string[] = [
   'everybody', 'nobody', 'someone', 'anyone', 'nothing', 'everything', 'something', 'somewhere', 'nowhere',
   'myself', 'yourself', 'himself', 'herself', 'ourselves', 'themselves',
   'uh', 'um', 'shh', 'psst', 'ayo', 'oof', 'ew', 'yum', 'whoa', 'dang', 'heck', 'welp', 'nope', 'yep', 'nah',
-  'three', 'four', 'five', 'six', 'seven', 'nine', 'ten', 'twelve', 'twenty', 'sixty', 'ninety',
-  'hundred', 'thousand', 'million', 'zero', 'half', 'first', 'second', 'third', 'last', 'next',
+  'next',
+];
+
+/**
+ * "Meth" — all numbers, digits, fractions, measurements, and numerical/math words.
+ */
+export const METH_WORDS: string[] = [
+  '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '20', '24',
+  '42', '50', '69', '99', '100', '420', '1000',
+  'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fifteen', 'twenty', 'thirty', 'forty', 'fifty', 'sixty',
+  'sixty-nine', 'seventy', 'eighty', 'ninety', 'hundred', 'thousand', 'million', 'billion',
+  'trillion', 'gazillion', 'infinity',
+  'first', 'second', 'third', 'fourth', 'fifth', 'tenth', 'last',
+  'half', 'quarter', 'double', 'triple', 'quadruple', 'single', 'twice', 'thrice', 'once',
+  'dozen', 'couple', 'pair', 'few', 'several', 'countless', 'infinite', 'multiple',
+  'percent', '%', '+', '=', 'minus', 'plus', 'equals', 'divided', 'multiplied', 'times',
+  'average', 'total', 'sum', 'fraction', 'decimal', 'negative', 'positive', 'odd', 'even',
+  'prime', 'square', 'cube', 'pi', 'ratio', 'angle', 'degree', 'radius', 'diameter',
+  'volume', 'equation', 'calculate', 'count', 'math',
+  'inch', 'inches', 'feet', 'mile', 'pound', 'ton', 'gallon', 'liter', 'gram', 'ounce',
+  'minute', 'hour', 'day', 'week', 'month', 'year', 'decade', 'century', 'bucks', 'cents',
 ];
 
 export const GLUE_WORDS: string[] = [...CORE_SHORT_WORDS, ...EXTRA_GLUE_WORDS];
@@ -401,11 +421,12 @@ function makeTile(text: string, category: WordTile['category']): WordTile {
  * and common suffixes (-s, -ed, -ing) so sentences are always easy and fun to assemble.
  */
 export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
-  const glueCount = Math.max(12, Math.round(size * 0.30));
+  const glueCount = Math.max(12, Math.round(size * 0.29));
   const suffixCount = Math.max(5, Math.round(size * 0.10));
-  const verbCount = Math.max(8, Math.round(size * 0.20));
-  const nounCount = Math.max(10, Math.round(size * 0.25));
-  const adjCount = Math.max(6, size - glueCount - suffixCount - verbCount - nounCount);
+  const methCount = Math.max(4, Math.round(size * 0.08));
+  const verbCount = Math.max(8, Math.round(size * 0.18));
+  const nounCount = Math.max(10, Math.round(size * 0.22));
+  const adjCount = Math.max(5, size - glueCount - suffixCount - methCount - verbCount - nounCount);
 
   const coreGlueCount = Math.round(glueCount * 0.72);
   const extraGlueCount = Math.max(0, glueCount - coreGlueCount);
@@ -461,6 +482,7 @@ export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
     ...pickUnique(EXTRA_GLUE_WORDS, extraGlueCount).map((w) => makeTile(w, 'glue')),
     ...pickRandom(CORE_SUFFIX_WORDS, coreSuffixCount).map((w) => makeTile(w, 'suffix')),
     ...pickUnique(EXTRA_SUFFIX_WORDS, extraSuffixCount).map((w) => makeTile(w, 'suffix')),
+    ...pickUnique(METH_WORDS, methCount).map((w) => makeTile(w, 'meth')),
     ...pickUnique(VERB_WORDS, verbCount).map((w) => makeTile(w, 'verb')),
     ...pickUnique(nounPool, nounCount).map((w) => makeTile(w, 'noun')),
     ...pickUnique(adjPool, adjCount).map((w) => makeTile(w, 'adj')),
@@ -515,13 +537,17 @@ export function refillWords(
         return makeTile(nounPool[Math.floor(Math.random() * nounPool.length)], 'noun');
       case 'adj':
         return makeTile(adjPool[Math.floor(Math.random() * adjPool.length)], 'adj');
+      case 'meth':
+        return makeTile(METH_WORDS[Math.floor(Math.random() * METH_WORDS.length)], 'meth');
     }
   };
 
   const needed = Math.max(0, targetSize - remaining.length);
   const replacements: WordTile[] = [];
   for (let i = 0; i < needed; i++) {
-    const cat = usedCategories[i] ?? (['glue', 'verb', 'noun', 'adj', 'suffix'][i % 5] as WordTile['category']);
+    const cat =
+      usedCategories[i] ??
+      (['glue', 'verb', 'noun', 'adj', 'suffix', 'meth'][i % 6] as WordTile['category']);
     replacements.push(pickByCategory(cat));
   }
 

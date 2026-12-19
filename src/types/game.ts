@@ -13,7 +13,7 @@ export type GamePhase =
 export interface WordTile {
   id: string;
   text: string;
-  category: 'glue' | 'suffix' | 'verb' | 'noun' | 'adj';
+  category: 'glue' | 'suffix' | 'verb' | 'noun' | 'adj' | 'meth';
 }
 
 export interface PlacedMagnet {
