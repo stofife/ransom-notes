@@ -172,102 +172,93 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
   const activeWriters = writers.filter((p) => p.connected);
   const lockedCount = activeWriters.filter((p) => p.hasLockedIn).length;
 
-  return (
+  const statusMeta = (
     <div
-      className="page-container"
-      style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '0.45rem',
+        minWidth: '185px',
+      }}
     >
-      {/* Top Prompt + Timer Strip */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <span
+          style={{
+            fontSize: '0.76rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color: 'rgba(244,234,210,0.65)',
+            fontWeight: 700,
+          }}
+        >
+          Round {state.roundNumber}
+        </span>
+        <TimerBar
+          roundEndsAt={state.roundEndsAt}
+          clockOffsetMs={clockOffsetMs}
+          totalSeconds={state.settings.roundSeconds}
+        />
+      </div>
+
+      {isRotating && (
+        <div className="player-chip" style={{ fontSize: '0.8rem', padding: '0.26rem 0.62rem' }}>
+          <Gavel size={13} color="#fcd34d" />
+          <span>
+            Judge: <strong>{judge?.name || '—'}</strong>
+            {isJudge ? ' (You)' : ''}
+          </span>
+        </div>
+      )}
+
       <div
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
           alignItems: 'center',
-          justifyContent: 'center',
-          gap: '1.25rem',
+          gap: '0.35rem',
+          fontSize: '0.8rem',
+          color: 'rgba(244,234,210,0.72)',
         }}
       >
-        {state.currentPrompt && <PromptCardView card={state.currentPrompt} compact={!isJudge} />}
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.55rem',
-            minWidth: '220px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.1em',
-                color: 'rgba(244,234,210,0.65)',
-                fontWeight: 700,
-              }}
-            >
-              Round {state.roundNumber}
-            </span>
-            <TimerBar
-              roundEndsAt={state.roundEndsAt}
-              clockOffsetMs={clockOffsetMs}
-              totalSeconds={state.settings.roundSeconds}
-            />
-          </div>
-
-          {isRotating && (
-            <div className="player-chip">
-              <Gavel size={14} color="#fcd34d" />
-              <span>
-                Judge: <strong>{judge?.name || '—'}</strong>
-                {isJudge ? ' (You)' : ''}
-              </span>
-            </div>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              fontSize: '0.82rem',
-              color: 'rgba(244,234,210,0.72)',
-            }}
-          >
-            <CheckCircle2 size={14} color="#34d399" />
-            <span>
-              Locked in: <strong>{lockedCount}</strong> / {activeWriters.length}
-            </span>
-          </div>
-
-          {!isJudge && canControlTimer && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-              {state.canRedrawPrompt && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    sfx.playCardFlip();
-                    onRedrawPrompt();
-                  }}
-                >
-                  <RefreshCcw size={13} /> Redraw Prompt
-                </button>
-              )}
-              <button type="button" className="btn btn-gold btn-sm" onClick={onEndTimer}>
-                <FastForward size={13} /> End Timer
-              </button>
-            </div>
-          )}
-        </div>
+        <CheckCircle2 size={14} color="#34d399" />
+        <span>
+          Locked in: <strong>{lockedCount}</strong> / {activeWriters.length}
+        </span>
       </div>
 
-      {isJudge ? (
-        /* ROTATING JUDGE WAITING VIEW */
+      {!isJudge && canControlTimer && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          {state.canRedrawPrompt && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                sfx.playCardFlip();
+                onRedrawPrompt();
+              }}
+            >
+              <RefreshCcw size={13} /> Redraw
+            </button>
+          )}
+          <button type="button" className="btn btn-gold btn-sm" onClick={onEndTimer}>
+            <FastForward size={13} /> End Timer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  if (isJudge) {
+    return (
+      <div
+        className="page-container"
+        style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}
+      >
+        <div className="build-prompt-row" style={{ justifyContent: 'center' }}>
+          {state.currentPrompt && <PromptCardView card={state.currentPrompt} />}
+          {statusMeta}
+        </div>
+
         <div
           className="table-panel"
           style={{
@@ -365,21 +356,30 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
             </button>
           </div>
         </div>
-      ) : (
-        /* WRITER BUILD VIEW */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '900px', width: '100%', margin: '0 auto' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto' }}>
-              <MagnetTray
-                containerRef={trayRef}
-                magnets={localTray}
-                editable={true}
-                locked={Boolean(me?.hasLockedIn)}
-                isDragOver={poolDrag.isOverTray}
-                onChangeMagnets={(next) => pushTrayUpdate(next, false)}
-                onRemoveMagnet={handleRemoveMagnet}
-              />
-            </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-container wide-workspace">
+      <div className="build-workspace">
+        {/* Left Column: Prompt + Timer + Metal Playing Mat */}
+        <div className="build-stage">
+          <div className="build-prompt-row">
+            {state.currentPrompt && <PromptCardView card={state.currentPrompt} compact />}
+            {statusMeta}
+          </div>
+
+          <div className="build-tray-wrap">
+            <MagnetTray
+              containerRef={trayRef}
+              magnets={localTray}
+              editable={true}
+              locked={Boolean(me?.hasLockedIn)}
+              isDragOver={poolDrag.isOverTray}
+              onChangeMagnets={(next) => pushTrayUpdate(next, false)}
+              onRemoveMagnet={handleRemoveMagnet}
+            />
 
             <div
               style={{
@@ -388,9 +388,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '0.6rem',
-                maxWidth: '680px',
                 width: '100%',
-                margin: '0 auto',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -403,7 +401,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
                   <Trash2 size={14} /> Clear Tray
                 </button>
                 <span style={{ fontSize: '0.8rem', color: 'rgba(244,234,210,0.58)' }}>
-                  {localTray.length} magnet{localTray.length === 1 ? '' : 's'} • Drag onto mat or tap words
+                  {localTray.length} magnet{localTray.length === 1 ? '' : 's'} • Drag onto mat or tap
                 </span>
               </div>
 
@@ -424,7 +422,10 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
               </button>
             </div>
           </div>
+        </div>
 
+        {/* Right Column (on landscape desktop): Word Magnet Pool */}
+        <div className="build-pool-col">
           <WordPool
             pool={state.myPool}
             usedTileIds={usedTileIds}
@@ -440,7 +441,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({
             }}
           />
         </div>
-      )}
+      </div>
     </div>
   );
 };

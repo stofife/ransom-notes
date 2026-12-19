@@ -524,19 +524,23 @@ export class HostEngine {
   // ---- Rotating Judge Actions ----
 
   public judgeReveal(playerId: string, submissionId: string): void {
-    if (this.phase !== 'REVEAL_AND_JUDGE') return;
-    if (!this.canActAsJudge(playerId)) return;
+    if (this.phase !== 'REVEAL_AND_JUDGE' && this.phase !== 'VOTE') return;
+    if (this.phase === 'REVEAL_AND_JUDGE' && !this.canActAsJudge(playerId)) return;
+    if (this.phase === 'VOTE' && !this.players.some((p) => p.id === playerId)) return;
 
     const sub = this.submissions.find((s) => s.submissionId === submissionId);
     if (!sub) return;
     sub.revealed = true;
-    this.focusedSubmissionId = submissionId;
+    if (this.phase === 'REVEAL_AND_JUDGE') {
+      this.focusedSubmissionId = submissionId;
+    }
     this.broadcastAll();
   }
 
   public judgeRevealAll(playerId: string): void {
-    if (this.phase !== 'REVEAL_AND_JUDGE') return;
-    if (!this.canActAsJudge(playerId)) return;
+    if (this.phase !== 'REVEAL_AND_JUDGE' && this.phase !== 'VOTE') return;
+    if (this.phase === 'REVEAL_AND_JUDGE' && !this.canActAsJudge(playerId)) return;
+    if (this.phase === 'VOTE' && !this.players.some((p) => p.id === playerId)) return;
 
     for (const s of this.submissions) {
       s.revealed = true;
@@ -605,7 +609,7 @@ export class HostEngine {
     if (!voter) return;
 
     const sub = this.submissions.find((s) => s.submissionId === submissionId);
-    if (!sub || sub.playerId === playerId) return;
+    if (!sub || !sub.revealed || sub.playerId === playerId) return;
 
     this.votes.set(playerId, submissionId);
     this.broadcastAll();
@@ -733,7 +737,7 @@ export class HostEngine {
       submissionId: `sub-${this.roundNumber}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       playerId: p.id,
       magnets: [...p.tray],
-      revealed: !isRotating, // Face-down for dramatic flip in Rotating Judge; revealed immediately in Group Vote
+      revealed: false, // Start face-down in both modes so trays can be flipped one by one
       isWinner: false,
     }));
 
@@ -769,6 +773,10 @@ export class HostEngine {
 
   private finishVotePhase(): void {
     this.clearTimers();
+
+    for (const s of this.submissions) {
+      s.revealed = true;
+    }
 
     const voteCounts = new Map<string, number>();
     for (const sub of this.submissions) {

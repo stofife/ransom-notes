@@ -86,19 +86,18 @@ export const SoloSandbox: React.FC = () => {
 
   return (
     <div
-      className="page-container"
+      className="page-container wide-workspace"
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.1rem',
-        maxWidth: '900px',
+        gap: '1rem',
       }}
     >
       {/* Sandbox Controls */}
       <div
         className="table-panel"
         style={{
-          padding: '0.8rem 1rem',
+          padding: '0.72rem 1rem',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
@@ -148,59 +147,65 @@ export const SoloSandbox: React.FC = () => {
         </div>
       </div>
 
-      {/* Prompt + Tray */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
-        <PromptCardView card={currentPrompt} compact />
-        <div style={{ maxWidth: '680px', width: '100%' }}>
-          <MagnetTray
-            containerRef={trayRef}
-            magnets={tray}
-            editable={true}
-            isDragOver={poolDrag.isOverTray}
-            onChangeMagnets={setTray}
-            onRemoveMagnet={(id) => setTray((prev) => prev.filter((m) => m.tileId !== id))}
-          />
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: '0.55rem',
-              gap: '0.5rem',
-              flexWrap: 'wrap',
-            }}
-          >
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled={tray.length === 0}
-              onClick={() => {
-                sfx.playMagnetRemove();
-                setTray([]);
+      {/* Side-by-side workspace on landscape desktop, stacked on mobile */}
+      <div className="build-workspace">
+        <div className="build-stage">
+          <div className="build-prompt-row" style={{ justifyContent: 'center' }}>
+            <PromptCardView card={currentPrompt} compact />
+          </div>
+
+          <div className="build-tray-wrap">
+            <MagnetTray
+              containerRef={trayRef}
+              magnets={tray}
+              editable={true}
+              isDragOver={poolDrag.isOverTray}
+              onChangeMagnets={setTray}
+              onRemoveMagnet={(id) => setTray((prev) => prev.filter((m) => m.tileId !== id))}
+            />
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.5rem',
+                flexWrap: 'wrap',
               }}
             >
-              <Trash2 size={14} /> Clear Tray
-            </button>
-            <span style={{ fontSize: '0.8rem', color: 'rgba(244,234,210,0.58)' }}>
-              Drag magnets onto the mat or tap to place
-            </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={tray.length === 0}
+                onClick={() => {
+                  sfx.playMagnetRemove();
+                  setTray([]);
+                }}
+              >
+                <Trash2 size={14} /> Clear Tray
+              </button>
+              <span style={{ fontSize: '0.8rem', color: 'rgba(244,234,210,0.58)' }}>
+                Drag magnets onto the mat or tap to place
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <WordPool
-        pool={pool}
-        usedTileIds={usedIds}
-        canReroll={true}
-        activeDrag={poolDrag.activeDrag}
-        ghostRef={poolDrag.ghostRef}
-        tilePointerHandlers={poolDrag.tilePointerHandlers}
-        onSelectTile={handleSelectTile}
-        onReroll={() => {
-          setTray([]);
-          setPool(dealWordPool(70, pack !== 'standard'));
-        }}
-      />
+        <div className="build-pool-col">
+          <WordPool
+            pool={pool}
+            usedTileIds={usedIds}
+            canReroll={true}
+            activeDrag={poolDrag.activeDrag}
+            ghostRef={poolDrag.ghostRef}
+            tilePointerHandlers={poolDrag.tilePointerHandlers}
+            onSelectTile={handleSelectTile}
+            onReroll={() => {
+              setTray([]);
+              setPool(dealWordPool(70, pack !== 'standard'));
+            }}
+          />
+        </div>
+      </div>
     </div>
   );
 };

@@ -187,7 +187,7 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
               </div>
 
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(244,234,210,0.74)', lineHeight: 1.45 }}>
-                Read every anonymous metal tray aloud with the group, then click your favorite (you can&apos;t vote for your own).
+                Flip trays one by one to reveal them for everyone, read them aloud, and vote for your favorite (you can&apos;t vote for your own).
               </p>
 
               <div
@@ -214,15 +214,29 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                   Votes cast: {votedCount} / {connectedPlayers.length}
                 </span>
 
-                {isHost && (
-                  <button
-                    type="button"
-                    className="btn btn-gold btn-sm"
-                    onClick={onHostEndVoting}
-                  >
-                    <FastForward size={13} /> End Voting
-                  </button>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  {hasUnrevealed && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => {
+                        sfx.playCardFlip();
+                        onRevealAll();
+                      }}
+                    >
+                      <Eye size={13} /> Reveal All
+                    </button>
+                  )}
+                  {isHost && (
+                    <button
+                      type="button"
+                      className="btn btn-gold btn-sm"
+                      onClick={onHostEndVoting}
+                    >
+                      <FastForward size={13} /> End Voting
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
@@ -253,7 +267,8 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
         {state.submissions.map((sub, idx) => {
           const isFocused = isRotating && !isResult && state.focusedSubmissionId === sub.submissionId;
           const isMyVote = !isRotating && !isResult && state.myVoteSubmissionId === sub.submissionId;
-          const canVoteThis = !isRotating && !isResult && !sub.isMine;
+          const canVoteThis = !isRotating && !isResult && sub.revealed && !sub.isMine;
+          const canRevealThis = !isResult && (isRotating ? canJudgeControl : true);
 
           return (
             <div
@@ -268,7 +283,7 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                 magnets={sub.magnets}
                 editable={false}
                 revealed={sub.revealed}
-                canReveal={isRotating && canJudgeControl && !isResult}
+                canReveal={canRevealThis}
                 onRevealClick={() => onReveal(sub.submissionId)}
                 focused={isFocused}
                 selected={isMyVote}
@@ -377,15 +392,18 @@ export const JudgeScreen: React.FC<JudgeScreenProps> = ({
                     <span
                       style={{
                         fontSize: '0.82rem',
-                        color: sub.isMine
-                          ? 'rgba(244,234,210,0.52)'
-                          : isMyVote
-                          ? '#6ee7b7'
-                          : 'rgba(244,234,210,0.68)',
-                        fontWeight: isMyVote || sub.isMine ? 700 : 500,
+                        color:
+                          sub.revealed && sub.isMine
+                            ? 'rgba(244,234,210,0.52)'
+                            : isMyVote
+                            ? '#6ee7b7'
+                            : 'rgba(244,234,210,0.68)',
+                        fontWeight: isMyVote || (sub.revealed && sub.isMine) ? 700 : 500,
                       }}
                     >
-                      {sub.isMine ? 'Your Note (can’t self-vote)' : `Note #${idx + 1}`}
+                      {sub.revealed && sub.isMine
+                        ? 'Your Note (can’t self-vote)'
+                        : `Note #${idx + 1}`}
                     </span>
 
                     {canVoteThis && (
