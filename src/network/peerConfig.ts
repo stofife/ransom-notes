@@ -30,6 +30,9 @@ export function getPeerOptions(): PeerOptions {
   };
 }
 
+export const WHITE_PLAYER_COLOR = '#ffffff';
+export const WHITE_COLOR_NAME_PREFIX = '[racist] ';
+
 export const PLAYER_COLORS = [
   '#e05a47', // terracotta red
   '#ef4444', // crimson
@@ -43,7 +46,18 @@ export const PLAYER_COLORS = [
   '#6366f1', // indigo
   '#a855f7', // violet
   '#ec4899', // hot pink
+  '#9a5b32', // brown
+  WHITE_PLAYER_COLOR, // white
 ];
+
+export function formatPlayerDisplayName(name: string, color: string): string {
+  if (color.toLowerCase() === WHITE_PLAYER_COLOR) {
+    return name.startsWith(WHITE_COLOR_NAME_PREFIX)
+      ? name
+      : `${WHITE_COLOR_NAME_PREFIX}${name}`;
+  }
+  return name;
+}
 
 export function getSavedPlayerColor(): string | null {
   try {

@@ -52,7 +52,7 @@ export const WordPool: React.FC<WordPoolProps> = ({
 
   const visibleTiles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = pool.filter((t) => !usedTileIds.has(t.id));
+    let list = pool;
 
     if (filter !== 'all') {
       list = list.filter((t) => t.category === filter);
@@ -73,20 +73,22 @@ export const WordPool: React.FC<WordPoolProps> = ({
     }
 
     return list;
-  }, [pool, usedTileIds, filter, query, shuffleSeed]);
+  }, [pool, filter, query, shuffleSeed]);
 
   const quickSuffixes = useMemo(
-    () => pool.filter((t) => t.category === 'suffix' && !usedTileIds.has(t.id)),
-    [pool, usedTileIds]
+    () => pool.filter((t) => t.category === 'suffix'),
+    [pool]
   );
 
   const quickPunct = useMemo(
-    () => pool.filter((t) => t.category === 'punct' && !usedTileIds.has(t.id)),
-    [pool, usedTileIds]
+    () => pool.filter((t) => t.category === 'punct'),
+    [pool]
   );
 
   const renderTileButton = (tile: WordTile) => {
+    const isUsed = usedTileIds.has(tile.id);
     const isBeingDragged = activeDrag?.tile.id === tile.id;
+    const isTileDisabled = disabled || isUsed;
     return (
       <button
         key={tile.id}
@@ -95,19 +97,24 @@ export const WordPool: React.FC<WordPoolProps> = ({
           'pool-magnet',
           tile.category === 'suffix' ? 'is-suffix' : '',
           tile.category === 'punct' ? 'is-punct' : '',
+          isUsed ? 'is-used' : '',
           isBeingDragged ? 'is-drag-source' : '',
         ]
           .filter(Boolean)
           .join(' ')}
-        disabled={disabled}
+        disabled={isTileDisabled}
+        aria-pressed={isUsed}
+        title={isUsed ? 'Played on tray' : undefined}
         onPointerDown={
-          tilePointerHandlers ? (e) => tilePointerHandlers.onPointerDown(e, tile) : undefined
+          tilePointerHandlers && !isTileDisabled
+            ? (e) => tilePointerHandlers.onPointerDown(e, tile)
+            : undefined
         }
         onPointerMove={tilePointerHandlers?.onPointerMove}
         onPointerUp={tilePointerHandlers?.onPointerUp}
         onPointerCancel={tilePointerHandlers?.onPointerCancel}
         onClick={
-          tilePointerHandlers
+          tilePointerHandlers || isTileDisabled
             ? undefined
             : () => {
                 sfx.playMagnetSnap();
@@ -115,6 +122,7 @@ export const WordPool: React.FC<WordPoolProps> = ({
               }
         }
         onKeyDown={(e) => {
+          if (isTileDisabled) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             sfx.playMagnetSnap();

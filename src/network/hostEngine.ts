@@ -16,6 +16,7 @@ import {
 import { buildPromptDeck } from '../data/prompts';
 import { dealWordPool, refillWords } from '../data/words';
 import {
+  formatPlayerDisplayName,
   generateRoomCode,
   getPeerOptions,
   PLAYER_COLORS,
@@ -439,6 +440,10 @@ export class HostEngine {
     return false;
   }
 
+  private getDisplayName(player: InternalPlayer): string {
+    return formatPlayerDisplayName(player.name, player.color);
+  }
+
   public setPlayerColor(playerId: string, color: string): void {
     if (!PLAYER_COLORS.includes(color)) return;
     const player = this.players.find((p) => p.id === playerId);
@@ -578,11 +583,11 @@ export class HostEngine {
         this.history.push({
           roundNumber: this.roundNumber,
           prompt: this.currentPrompt,
-          judgeName: judge?.name || 'Judge',
+          judgeName: judge ? this.getDisplayName(judge) : 'Judge',
           winners: [
             {
               winnerId: winner.id,
-              winnerName: winner.name,
+              winnerName: this.getDisplayName(winner),
               winnerColor: winner.color,
               voteCount: null,
               winningMagnets: [...winningSub.magnets],
@@ -807,7 +812,7 @@ export class HostEngine {
             this.roundWinnerIds.push(author.id);
             winners.push({
               winnerId: author.id,
-              winnerName: author.name,
+              winnerName: this.getDisplayName(author),
               winnerColor: author.color,
               voteCount: count,
               winningMagnets: [...sub.magnets],
@@ -855,7 +860,7 @@ export class HostEngine {
   private buildStateForPlayer(player: InternalPlayer): ClientGameState {
     const publicPlayers: PlayerPublic[] = this.players.map((p) => ({
       id: p.id,
-      name: p.name,
+      name: this.getDisplayName(p),
       color: p.color,
       score: p.score,
       isHost: p.isHost,
@@ -874,7 +879,7 @@ export class HostEngine {
         for (const [voterId, subId] of this.votes.entries()) {
           if (subId === sub.submissionId) {
             const voter = this.players.find((p) => p.id === voterId);
-            if (voter) votersForSub.push(voter.name);
+            if (voter) votersForSub.push(this.getDisplayName(voter));
           }
         }
       }
@@ -885,7 +890,7 @@ export class HostEngine {
         submissionId: sub.submissionId,
         isMine: sub.playerId === player.id,
         playerId: showResults ? sub.playerId : null,
-        playerName: showResults ? author?.name ?? 'Player' : null,
+        playerName: showResults ? (author ? this.getDisplayName(author) : 'Player') : null,
         playerColor: showResults ? author?.color ?? '#888' : null,
         magnets: isRevealed ? sub.magnets : [],
         revealed: isRevealed,

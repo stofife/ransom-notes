@@ -14,7 +14,7 @@ import {
   Vote,
 } from 'lucide-react';
 import { ClientGameState, GameSettings, JudgingMode, PromptPack } from '../types/game';
-import { PLAYER_COLORS } from '../network/peerConfig';
+import { PLAYER_COLORS, WHITE_PLAYER_COLOR } from '../network/peerConfig';
 
 interface LobbyScreenProps {
   state: ClientGameState;
@@ -258,6 +258,7 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                 {PLAYER_COLORS.map((color) => {
                   const isMine = me.color === color;
                   const taken = takenByOthers.has(color);
+                  const isWhite = color.toLowerCase() === WHITE_PLAYER_COLOR;
                   return (
                     <button
                       key={color}
@@ -271,7 +272,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         borderRadius: '50%',
                         background: color,
                         border: isMine
-                          ? '2.5px solid #faf2dc'
+                          ? isWhite
+                            ? '2.5px solid #151412'
+                            : '2.5px solid #faf2dc'
                           : '2px solid rgba(0, 0, 0, 0.4)',
                         boxShadow: isMine
                           ? `0 0 0 2px ${color}, 0 3px 8px rgba(0,0,0,0.45)`
@@ -285,7 +288,9 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
                         transform: isMine ? 'scale(1.1)' : 'scale(1)',
                       }}
                     >
-                      {isMine && <Check size={14} color="#fff" strokeWidth={3} />}
+                      {isMine && (
+                        <Check size={14} color={isWhite ? '#151412' : '#fff'} strokeWidth={3} />
+                      )}
                     </button>
                   );
                 })}

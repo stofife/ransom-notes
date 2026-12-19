@@ -593,6 +593,33 @@ input {
   cursor: not-allowed;
 }
 
+.pool-magnet.is-used,
+.pool-magnet.is-used:disabled {
+  background: rgba(14, 10, 7, 0.62);
+  color: rgba(244, 234, 210, 0.42);
+  border: 2px dashed rgba(244, 234, 210, 0.38);
+  padding: calc(0.42rem - 1px) calc(0.72rem - 1px) calc(0.3rem - 1px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  cursor: default;
+}
+
+.pool-magnet.is-suffix.is-used,
+.pool-magnet.is-suffix.is-used:disabled {
+  background: rgba(42, 33, 10, 0.6);
+  color: rgba(254, 240, 138, 0.44);
+  border-color: rgba(234, 179, 8, 0.48);
+  padding: calc(0.42rem - 1px) calc(0.52rem - 1px) calc(0.3rem - 1px);
+}
+
+.pool-magnet.is-punct.is-used,
+.pool-magnet.is-punct.is-used:disabled {
+  background: rgba(18, 32, 52, 0.6);
+  color: rgba(191, 219, 254, 0.48);
+  border-color: rgba(96, 165, 250, 0.48);
+  padding: calc(0.42rem - 1px) calc(0.52rem - 1px) calc(0.3rem - 1px);
+}
+
 /* Floating magnet preview while dragging from word pool onto the metal mat */
 .drag-ghost-magnet {
   position: fixed;
