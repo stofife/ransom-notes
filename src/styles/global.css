@@ -509,6 +509,37 @@ input {
 /* =========================================================
    WORD POOL MAGNET TILES (Spread out on the table)
    ========================================================= */
+.word-pool-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.word-pool-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(244, 234, 210, 0.1);
+}
+
+@media (orientation: portrait) {
+  .word-pool-body .word-pool-grid {
+    order: 1;
+  }
+
+  .word-pool-quick-row {
+    order: 2;
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: none;
+    padding-top: 0.55rem;
+    margin-top: 0.55rem;
+    border-top: 1px solid rgba(244, 234, 210, 0.1);
+  }
+}
+
 .word-pool-grid {
   display: flex;
   flex-wrap: wrap;

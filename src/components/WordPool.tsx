@@ -273,76 +273,68 @@ export const WordPool: React.FC<WordPoolProps> = ({
         </div>
       </div>
 
-      {filter === 'all' && !query && (quickSuffixes.length > 0 || quickPunct.length > 0) && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.38rem',
-            flexWrap: 'wrap',
-            paddingBottom: '0.55rem',
-            marginBottom: '0.55rem',
-            borderBottom: '1px solid rgba(244, 234, 210, 0.1)',
-          }}
-        >
-          {quickSuffixes.length > 0 && (
-            <>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                  color: 'rgba(254, 240, 138, 0.72)',
-                  marginRight: '0.15rem',
-                  fontWeight: 700,
-                }}
-              >
-                Suffixes:
-              </span>
-              {quickSuffixes.map(renderTileButton)}
-            </>
-          )}
-          {quickPunct.length > 0 && (
-            <>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.07em',
-                  color: 'rgba(191, 219, 254, 0.8)',
-                  marginLeft: quickSuffixes.length > 0 ? '0.45rem' : 0,
-                  marginRight: '0.15rem',
-                  fontWeight: 700,
-                }}
-              >
-                Punct:
-              </span>
-              {quickPunct.map(renderTileButton)}
-            </>
+      <div className="word-pool-body">
+        {filter === 'all' && !query && (quickSuffixes.length > 0 || quickPunct.length > 0) && (
+          <div className="word-pool-quick-row">
+            {quickSuffixes.length > 0 && (
+              <>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                    color: 'rgba(254, 240, 138, 0.72)',
+                    marginRight: '0.15rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  Suffixes:
+                </span>
+                {quickSuffixes.map(renderTileButton)}
+              </>
+            )}
+            {quickPunct.length > 0 && (
+              <>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                    color: 'rgba(191, 219, 254, 0.8)',
+                    marginLeft: quickSuffixes.length > 0 ? '0.45rem' : 0,
+                    marginRight: '0.15rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  Punct:
+                </span>
+                {quickPunct.map(renderTileButton)}
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="word-pool-grid">
+          {visibleTiles.length === 0 ? (
+            <div
+              style={{
+                width: '100%',
+                padding: '1.2rem',
+                textAlign: 'center',
+                color: 'rgba(244, 234, 210, 0.45)',
+                fontSize: '0.88rem',
+              }}
+            >
+              No matching magnets left in your pile.
+            </div>
+          ) : (
+            visibleTiles
+              .filter(
+                (t) => !(filter === 'all' && !query && (t.category === 'suffix' || t.category === 'punct'))
+              )
+              .map(renderTileButton)
           )}
         </div>
-      )}
-
-      <div className="word-pool-grid">
-        {visibleTiles.length === 0 ? (
-          <div
-            style={{
-              width: '100%',
-              padding: '1.2rem',
-              textAlign: 'center',
-              color: 'rgba(244, 234, 210, 0.45)',
-              fontSize: '0.88rem',
-            }}
-          >
-            No matching magnets left in your pile.
-          </div>
-        ) : (
-          visibleTiles
-            .filter(
-              (t) => !(filter === 'all' && !query && (t.category === 'suffix' || t.category === 'punct'))
-            )
-            .map(renderTileButton)
-        )}
       </div>
 
       {/* Floating Magnet Drag Ghost portaled to body so backdrop-filter ancestors never offset fixed coords */}
