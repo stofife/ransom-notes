@@ -260,7 +260,7 @@ export const MagnetTray: React.FC<MagnetTrayProps> = ({
                 key={m.tileId}
                 className={[
                   'tray-magnet',
-                  m.category === 'suffix' ? 'is-suffix' : '',
+                  m.category === 'suffix' || m.category === 'punct' ? 'is-suffix' : '',
                   editable && !locked ? 'interactive' : '',
                   isDragging ? 'is-dragging' : '',
                   isRemoving ? 'is-removing' : '',
@@ -315,7 +315,7 @@ export const MagnetTray: React.FC<MagnetTrayProps> = ({
 };
 
 function estimateMagnetWidthPct(wordText: string, category: PlacedMagnet['category']): number {
-  const pad = category === 'suffix' ? 4.4 : 6.8;
+  const pad = category === 'suffix' || category === 'punct' ? 4.4 : 6.8;
   return Math.max(7.5, Math.min(48, wordText.length * 3.4 + pad));
 }
 
@@ -339,7 +339,7 @@ export function computeNextMagnetPosition(
   const last = [...existing].sort((a, b) => b.zIndex - a.zIndex)[0];
   const lastWidth = estimateMagnetWidthPct(last.text, last.category);
 
-  const gap = category === 'suffix' ? 0.4 : 2.6;
+  const gap = category === 'suffix' || category === 'punct' ? 0.4 : 2.6;
   let nextX = last.x + lastWidth + gap;
   let nextY = last.y;
 

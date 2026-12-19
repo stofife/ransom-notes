@@ -580,6 +580,14 @@ input {
   padding: 0.42rem 0.52rem 0.3rem;
 }
 
+.pool-magnet.is-punct {
+  background: linear-gradient(180deg, #eff6ff 0%, #bfdbfe 100%);
+  border-color: #60a5fa;
+  color: #1e3a5f;
+  padding: 0.42rem 0.52rem 0.3rem;
+  font-weight: 700;
+}
+
 .pool-magnet:disabled {
   opacity: 0.3;
   cursor: not-allowed;

@@ -131,6 +131,21 @@ export const EXTRA_SUFFIX_WORDS: string[] = [
 
 export const SUFFIX_WORDS: string[] = [...CORE_SUFFIX_WORDS, ...EXTRA_SUFFIX_WORDS];
 
+/**
+ * Punctuation marks — every hand guarantees ?, !, ,, . plus extra comedic marks.
+ */
+export const ESSENTIAL_PUNCT_WORDS: string[] = ['?', '!', ',', '.'];
+
+export const EXTRA_PUNCT_WORDS: string[] = [
+  '?', '?', '!', '!',
+  '...', '...', '?!', '?!',
+  '!!', '!!!', '???',
+  '"', '"', ':', ';', '-', '—',
+  '(', ')', '&', '/', '#', '$', '@', '*', '~', '™',
+];
+
+export const PUNCT_WORDS: string[] = [...ESSENTIAL_PUNCT_WORDS, ...EXTRA_PUNCT_WORDS];
+
 export const VERB_WORDS: string[] = [
   'squeeze', 'plop', 'destroy', 'hack', 'cut', 'saw', 'explode', 'disappear', 'purge',
   'protest', 'pause', 'excuse', 'commit', 'visit', 'check', 'touch', 'win', 'grow',
@@ -421,18 +436,24 @@ function makeTile(text: string, category: WordTile['category']): WordTile {
  * and common suffixes (-s, -ed, -ing) so sentences are always easy and fun to assemble.
  */
 export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
-  const glueCount = Math.max(12, Math.round(size * 0.29));
-  const suffixCount = Math.max(5, Math.round(size * 0.10));
-  const methCount = Math.max(4, Math.round(size * 0.08));
-  const verbCount = Math.max(8, Math.round(size * 0.18));
-  const nounCount = Math.max(10, Math.round(size * 0.22));
-  const adjCount = Math.max(5, size - glueCount - suffixCount - methCount - verbCount - nounCount);
+  const glueCount = Math.max(12, Math.round(size * 0.27));
+  const suffixCount = Math.max(5, Math.round(size * 0.09));
+  const punctCount = Math.max(6, Math.round(size * 0.10));
+  const methCount = Math.max(4, Math.round(size * 0.07));
+  const verbCount = Math.max(7, Math.round(size * 0.16));
+  const nounCount = Math.max(9, Math.round(size * 0.20));
+  const adjCount = Math.max(
+    5,
+    size - glueCount - suffixCount - punctCount - methCount - verbCount - nounCount
+  );
 
   const coreGlueCount = Math.round(glueCount * 0.72);
   const extraGlueCount = Math.max(0, glueCount - coreGlueCount);
 
   const coreSuffixCount = Math.max(4, Math.round(suffixCount * 0.8));
   const extraSuffixCount = Math.max(0, suffixCount - coreSuffixCount);
+
+  const extraPunctCount = Math.max(0, punctCount - ESSENTIAL_PUNCT_WORDS.length);
 
   const nounPool = includeNsfw
     ? [...STANDARD_NOUNS, ...NSFW_NOUNS, ...NSFW_NOUNS]
@@ -482,6 +503,8 @@ export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
     ...pickUnique(EXTRA_GLUE_WORDS, extraGlueCount).map((w) => makeTile(w, 'glue')),
     ...pickRandom(CORE_SUFFIX_WORDS, coreSuffixCount).map((w) => makeTile(w, 'suffix')),
     ...pickUnique(EXTRA_SUFFIX_WORDS, extraSuffixCount).map((w) => makeTile(w, 'suffix')),
+    ...ESSENTIAL_PUNCT_WORDS.map((w) => makeTile(w, 'punct')),
+    ...pickWeightedCore(EXTRA_PUNCT_WORDS, extraPunctCount, 2).map((w) => makeTile(w, 'punct')),
     ...pickUnique(METH_WORDS, methCount).map((w) => makeTile(w, 'meth')),
     ...pickUnique(VERB_WORDS, verbCount).map((w) => makeTile(w, 'verb')),
     ...pickUnique(nounPool, nounCount).map((w) => makeTile(w, 'noun')),
@@ -539,6 +562,8 @@ export function refillWords(
         return makeTile(adjPool[Math.floor(Math.random() * adjPool.length)], 'adj');
       case 'meth':
         return makeTile(METH_WORDS[Math.floor(Math.random() * METH_WORDS.length)], 'meth');
+      case 'punct':
+        return makeTile(PUNCT_WORDS[Math.floor(Math.random() * PUNCT_WORDS.length)], 'punct');
     }
   };
 
@@ -547,7 +572,7 @@ export function refillWords(
   for (let i = 0; i < needed; i++) {
     const cat =
       usedCategories[i] ??
-      (['glue', 'verb', 'noun', 'adj', 'suffix', 'meth'][i % 6] as WordTile['category']);
+      (['glue', 'verb', 'noun', 'adj', 'suffix', 'meth', 'punct'][i % 7] as WordTile['category']);
     replacements.push(pickByCategory(cat));
   }
 

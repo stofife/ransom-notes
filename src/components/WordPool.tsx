@@ -28,6 +28,7 @@ const CATEGORY_LABELS: { key: CategoryFilter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'glue', label: 'Glue' },
   { key: 'suffix', label: 'Suffixes' },
+  { key: 'punct', label: 'Punct' },
   { key: 'verb', label: 'Verbs' },
   { key: 'noun', label: 'Nouns' },
   { key: 'adj', label: 'Adj' },
@@ -79,6 +80,11 @@ export const WordPool: React.FC<WordPoolProps> = ({
     [pool, usedTileIds]
   );
 
+  const quickPunct = useMemo(
+    () => pool.filter((t) => t.category === 'punct' && !usedTileIds.has(t.id)),
+    [pool, usedTileIds]
+  );
+
   const renderTileButton = (tile: WordTile) => {
     const isBeingDragged = activeDrag?.tile.id === tile.id;
     return (
@@ -88,6 +94,7 @@ export const WordPool: React.FC<WordPoolProps> = ({
         className={[
           'pool-magnet',
           tile.category === 'suffix' ? 'is-suffix' : '',
+          tile.category === 'punct' ? 'is-punct' : '',
           isBeingDragged ? 'is-drag-source' : '',
         ]
           .filter(Boolean)
@@ -215,7 +222,7 @@ export const WordPool: React.FC<WordPoolProps> = ({
         </div>
       </div>
 
-      {filter === 'all' && !query && quickSuffixes.length > 0 && (
+      {filter === 'all' && !query && (quickSuffixes.length > 0 || quickPunct.length > 0) && (
         <div
           style={{
             display: 'flex',
@@ -227,19 +234,41 @@ export const WordPool: React.FC<WordPoolProps> = ({
             borderBottom: '1px solid rgba(244, 234, 210, 0.1)',
           }}
         >
-          <span
-            style={{
-              fontSize: '0.72rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.07em',
-              color: 'rgba(254, 240, 138, 0.72)',
-              marginRight: '0.2rem',
-              fontWeight: 700,
-            }}
-          >
-            Suffixes:
-          </span>
-          {quickSuffixes.map(renderTileButton)}
+          {quickSuffixes.length > 0 && (
+            <>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: 'rgba(254, 240, 138, 0.72)',
+                  marginRight: '0.15rem',
+                  fontWeight: 700,
+                }}
+              >
+                Suffixes:
+              </span>
+              {quickSuffixes.map(renderTileButton)}
+            </>
+          )}
+          {quickPunct.length > 0 && (
+            <>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.07em',
+                  color: 'rgba(191, 219, 254, 0.8)',
+                  marginLeft: quickSuffixes.length > 0 ? '0.45rem' : 0,
+                  marginRight: '0.15rem',
+                  fontWeight: 700,
+                }}
+              >
+                Punct:
+              </span>
+              {quickPunct.map(renderTileButton)}
+            </>
+          )}
         </div>
       )}
 
@@ -258,7 +287,9 @@ export const WordPool: React.FC<WordPoolProps> = ({
           </div>
         ) : (
           visibleTiles
-            .filter((t) => !(filter === 'all' && !query && t.category === 'suffix'))
+            .filter(
+              (t) => !(filter === 'all' && !query && (t.category === 'suffix' || t.category === 'punct'))
+            )
             .map(renderTileButton)
         )}
       </div>
@@ -270,7 +301,9 @@ export const WordPool: React.FC<WordPoolProps> = ({
             ref={ghostRef}
             className={[
               'drag-ghost-magnet',
-              activeDrag.tile.category === 'suffix' ? 'is-suffix' : '',
+              activeDrag.tile.category === 'suffix' || activeDrag.tile.category === 'punct'
+                ? 'is-suffix'
+                : '',
               activeDrag.isOverTray ? 'is-over-tray' : '',
             ]
               .filter(Boolean)
