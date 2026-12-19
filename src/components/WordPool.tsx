@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RefreshCw, Search, Shuffle, X } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpZA, RefreshCw, Search, Shuffle, X } from 'lucide-react';
 import { WordTile } from '../types/game';
 import { ActivePoolDrag } from '../hooks/usePoolMagnetDrag';
 import { sfx } from '../utils/sounds';
@@ -49,6 +49,15 @@ export const WordPool: React.FC<WordPoolProps> = ({
   const [filter, setFilter] = useState<CategoryFilter>('all');
   const [query, setQuery] = useState('');
   const [shuffleSeed, setShuffleSeed] = useState(0);
+  const [sortOrder, setSortOrder] = useState<'none' | 'asc' | 'desc'>('none');
+
+  const sortTiles = (tiles: WordTile[], order: 'asc' | 'desc') => {
+    const dir = order === 'asc' ? 1 : -1;
+    return [...tiles].sort(
+      (a, b) =>
+        dir * a.text.localeCompare(b.text, undefined, { sensitivity: 'base', numeric: true })
+    );
+  };
 
   const visibleTiles = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -59,6 +68,10 @@ export const WordPool: React.FC<WordPoolProps> = ({
     }
     if (q) {
       list = list.filter((t) => t.text.toLowerCase().includes(q));
+    }
+
+    if (sortOrder !== 'none') {
+      return sortTiles(list, sortOrder);
     }
 
     if (shuffleSeed > 0) {
@@ -73,17 +86,17 @@ export const WordPool: React.FC<WordPoolProps> = ({
     }
 
     return list;
-  }, [pool, filter, query, shuffleSeed]);
+  }, [pool, filter, query, shuffleSeed, sortOrder]);
 
-  const quickSuffixes = useMemo(
-    () => pool.filter((t) => t.category === 'suffix'),
-    [pool]
-  );
+  const quickSuffixes = useMemo(() => {
+    const list = pool.filter((t) => t.category === 'suffix');
+    return sortOrder !== 'none' ? sortTiles(list, sortOrder) : list;
+  }, [pool, sortOrder]);
 
-  const quickPunct = useMemo(
-    () => pool.filter((t) => t.category === 'punct'),
-    [pool]
-  );
+  const quickPunct = useMemo(() => {
+    const list = pool.filter((t) => t.category === 'punct');
+    return sortOrder !== 'none' ? sortTiles(list, sortOrder) : list;
+  }, [pool, sortOrder]);
 
   const renderTileButton = (tile: WordTile) => {
     const isUsed = usedTileIds.has(tile.id);
@@ -206,7 +219,37 @@ export const WordPool: React.FC<WordPoolProps> = ({
           <button
             type="button"
             className="btn btn-ghost btn-sm"
-            onClick={() => setShuffleSeed((s) => s + 1)}
+            onClick={() =>
+              setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+            }
+            title={
+              sortOrder === 'asc'
+                ? 'Sorted A–Z (click for Z–A)'
+                : sortOrder === 'desc'
+                ? 'Sorted Z–A (click for A–Z)'
+                : 'Sort magnets alphabetically'
+            }
+            style={
+              sortOrder !== 'none'
+                ? {
+                    borderColor: 'rgba(244, 234, 210, 0.55)',
+                    background: 'rgba(244, 234, 210, 0.16)',
+                    color: '#faf2dc',
+                  }
+                : undefined
+            }
+          >
+            {sortOrder === 'desc' ? <ArrowUpZA size={13} /> : <ArrowDownAZ size={13} />}
+            {sortOrder === 'asc' ? 'A–Z' : sortOrder === 'desc' ? 'Z–A' : 'Sort'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => {
+              setSortOrder('none');
+              setShuffleSeed((s) => s + 1);
+            }}
             title="Shuffle magnet order"
           >
             <Shuffle size={13} /> Shuffle
