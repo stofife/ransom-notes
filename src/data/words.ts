@@ -6,38 +6,110 @@ import { WordTile } from '../types/game';
  * suffixes, punchy verbs, hilarious nouns, and expressive adjectives.
  */
 
-export const GLUE_WORDS: string[] = [
-  'I', 'you', 'we', 'me', 'my', 'your', 'our', 'they', 'he', 'she', 'it', 'us', 'them', 'him', 'her',
-  'the', 'a', 'an', 'this', 'that', 'these', 'those', 'some', 'any', 'all', 'every', 'each', 'both',
-  'to', 'of', 'in', 'on', 'at', 'for', 'with', 'by', 'from', 'about', 'into', 'under', 'onto', 'upon',
-  'over', 'above', 'below', 'between', 'behind', 'along', 'through', 'without', 'around', 'toward', 'against',
-  'is', 'are', 'was', 'were', 'be', 'been', 'am', 'will', 'would', 'can', 'could', 'shall',
-  'should', 'must', 'might', 'may', 'have', 'has', 'had', 'do', 'does', 'did', 'got', 'get',
-  'not', 'no', 'yes', 'never', 'always', 'maybe', 'probably', 'definitely', 'barely', 'hardly', 'nearly',
-  'and', 'but', 'or', 'so', 'because', 'if', 'when', 'while', 'until', 'then', 'than', 'unless', 'though',
-  'just', 'only', 'very', 'too', 'more', 'most', 'less', 'much', 'many', 'enough', 'quite', 'rather',
-  'now', 'here', 'there', 'today', 'tonight', 'tomorrow', 'yesterday', 'again', 'soon', 'still', 'almost',
+/**
+ * High-frequency essential short words that form the backbone of funny sentences.
+ * Ultra-common words appear multiple times so they show up reliably on deal and refill.
+ */
+export const CORE_SHORT_WORDS: string[] = [
+  // Ultra-high frequency essentials (weighted)
+  'I', 'I', 'I', 'I',
+  'it', 'it', 'it', 'it',
+  'the', 'the', 'the', 'the',
+  'a', 'a', 'a', 'a',
+  'to', 'to', 'to', 'to',
+  'is', 'is', 'is',
+  'you', 'you', 'you',
+  'my', 'my', 'my',
+  'in', 'in', 'in',
+  'of', 'of', 'of',
+  'and', 'and', 'and',
+  'on', 'on', 'on',
+  'for', 'for', 'for',
+  'me', 'me', 'me',
+  'we', 'we', 'we',
+  'not', 'not', 'not',
+  'with', 'with',
+  'this', 'this',
+  'that', 'that',
+  'your', 'your',
+  'no', 'no',
+  'so', 'so',
+  'be', 'be',
+  'do', 'do',
+  'up', 'up',
+  'at', 'at',
+  'or', 'or',
+  'if', 'if',
+  'he', 'he',
+  'she', 'she',
+  'can', 'can',
+  'are', 'are',
+  'was', 'was',
+  'all', 'all',
+  'but', 'but',
+  'out', 'out',
+  'off', 'off',
+  'by', 'by',
+  'as', 'as',
+  'an', 'an',
+  'am', 'am',
+  'us', 'us',
+  'his', 'his',
+  'her', 'her',
+  'our', 'our',
+  'they', 'them', 'him',
+  'have', 'has', 'had', 'got', 'get', 'will', 'just', 'like', 'from', 'into',
+  'too', 'now', 'how', 'why', 'who', 'yes', 'one', 'two',
+  "I'm", "it's", "don't", "can't", "you're", "we're", "that's", "let's",
+];
+
+/**
+ * Flavorful & longer connecting words that add personality without crowding out short words.
+ */
+export const EXTRA_GLUE_WORDS: string[] = [
+  'these', 'those', 'some', 'any', 'every', 'each', 'both',
+  'about', 'under', 'onto', 'upon', 'over', 'above', 'below', 'between', 'behind',
+  'along', 'through', 'without', 'around', 'toward', 'against',
+  'were', 'been', 'would', 'could', 'shall', 'should', 'must', 'might', 'may', 'does', 'did',
+  'never', 'always', 'maybe', 'probably', 'definitely', 'barely', 'hardly', 'nearly',
+  'because', 'when', 'while', 'until', 'then', 'than', 'unless', 'though',
+  'only', 'very', 'more', 'most', 'less', 'much', 'many', 'enough', 'quite', 'rather',
+  'here', 'there', 'today', 'tonight', 'tomorrow', 'yesterday', 'again', 'soon', 'still', 'almost',
   'please', 'sorry', 'oops', 'hey', 'hello', 'goodbye', 'wait', 'stop', 'listen', 'behold', 'alas', 'yikes',
-  'who', 'what', 'where', 'why', 'how', 'whose', 'which', 'whoever', 'whatever', 'whenever', 'wherever',
-  'my guy', "y'all", 'dude', 'bro', 'bruh', 'bestie', 'fam', 'sir', "ma'am", 'boss', 'buddy', 'pal', 'babe', 'chief', 'king', 'queen',
-  'up', 'down', 'out', 'off', 'away', 'back', 'inside', 'outside', 'instead', 'actually', 'literally',
+  'what', 'where', 'whose', 'which', 'whoever', 'whatever', 'whenever', 'wherever',
+  'my guy', "y'all", 'dude', 'bro', 'bruh', 'bestie', 'fam', 'sir', "ma'am", 'boss', 'buddy', 'pal', 'babe', 'chief',
+  'down', 'away', 'back', 'inside', 'outside', 'instead', 'actually', 'literally',
   'honestly', 'technically', 'basically', 'allegedly', 'suddenly', 'finally', 'unfortunately', 'obviously',
-  'supposedly', 'lowkey', 'highkey', 'meanwhile', 'therefore', 'however', 'anyway', 'nonetheless', 'forever',
-  "don't", "can't", "won't", "I'm", "you're", "we're", "it's", "that's", "let's", "didn't", "doesn't",
-  "isn't", "aren't", "wasn't", "haven't", "shouldn't", "wouldn't", "couldn't", "ain't", 'cannot',
+  'supposedly', 'lowkey', 'highkey', 'meanwhile', 'therefore', 'however', 'anyway', 'forever',
+  "won't", "didn't", "doesn't", "isn't", "aren't", "wasn't", "haven't", "shouldn't", "wouldn't", "couldn't", "ain't", 'cannot',
   'everybody', 'nobody', 'someone', 'anyone', 'nothing', 'everything', 'something', 'somewhere', 'nowhere',
   'myself', 'yourself', 'himself', 'herself', 'ourselves', 'themselves',
   'uh', 'um', 'shh', 'psst', 'ayo', 'oof', 'ew', 'yum', 'whoa', 'dang', 'heck', 'welp', 'nope', 'yep', 'nah',
-  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'nine', 'ten', 'twelve', 'twenty', 'sixty', 'ninety',
-  'hundred', 'thousand', 'million', 'billion', 'zero', 'half', 'first', 'second', 'third', 'last', 'next',
+  'three', 'four', 'five', 'six', 'seven', 'nine', 'ten', 'twelve', 'twenty', 'sixty', 'ninety',
+  'hundred', 'thousand', 'million', 'zero', 'half', 'first', 'second', 'third', 'last', 'next',
 ];
 
-export const SUFFIX_WORDS: string[] = [
-  's', 's', 's', 's', 'ed', 'ed', 'ed', 'ing', 'ing', 'ing', 'er', 'er', 'ly', 'ly', 'y', "'s",
-  'es', 'est', 'ness', 'ful', 'less', 'ish', 'able', 'ion', 'ment', 'ology', 'ity', 'ist', 'ism',
-  'ize', 'ous', 'ive', 'al', 'zilla', 'gate', 'core', 'un', 're', 'mega', 'ultra', 'mini', 'super',
-  'hyper', 'micro', 'anti', 'non', 'over', 'under', 'pseudo', 'semi', 'pro', 'max',
+export const GLUE_WORDS: string[] = [...CORE_SHORT_WORDS, ...EXTRA_GLUE_WORDS];
+
+export const CORE_SUFFIX_WORDS: string[] = [
+  's', 's', 's', 's', 's',
+  'ed', 'ed', 'ed', 'ed',
+  'ing', 'ing', 'ing', 'ing',
+  'er', 'er', 'er',
+  'ly', 'ly', 'ly',
+  'y', 'y',
+  "'s", "'s",
+  'es', 'es',
+  'est', 'ness', 'ful', 'less', 'ish', 'able', 'un', 're',
 ];
+
+export const EXTRA_SUFFIX_WORDS: string[] = [
+  'ion', 'ment', 'ology', 'ity', 'ist', 'ism', 'ize', 'ous', 'ive', 'al',
+  'zilla', 'gate', 'core', 'mega', 'ultra', 'mini', 'super', 'hyper',
+  'micro', 'anti', 'non', 'over', 'under', 'pseudo', 'semi', 'pro', 'max',
+];
+
+export const SUFFIX_WORDS: string[] = [...CORE_SUFFIX_WORDS, ...EXTRA_SUFFIX_WORDS];
 
 export const VERB_WORDS: string[] = [
   'squeeze', 'plop', 'destroy', 'hack', 'cut', 'saw', 'explode', 'disappear', 'purge',
@@ -325,14 +397,21 @@ function makeTile(text: string, category: WordTile['category']): WordTile {
 
 /**
  * Deals a balanced pool of word magnets for a player.
- * Ensures a playable, funny ratio of glue words, suffixes, verbs, nouns, and adjectives.
+ * Strongly favors essential short glue words (I, it, a, the, to, is, you, my, etc.)
+ * and common suffixes (-s, -ed, -ing) so sentences are always easy and fun to assemble.
  */
 export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
-  const glueCount = Math.max(8, Math.round(size * 0.24));
-  const suffixCount = Math.max(5, Math.round(size * 0.11));
-  const verbCount = Math.max(8, Math.round(size * 0.22));
-  const nounCount = Math.max(10, Math.round(size * 0.27));
+  const glueCount = Math.max(12, Math.round(size * 0.30));
+  const suffixCount = Math.max(5, Math.round(size * 0.10));
+  const verbCount = Math.max(8, Math.round(size * 0.20));
+  const nounCount = Math.max(10, Math.round(size * 0.25));
   const adjCount = Math.max(6, size - glueCount - suffixCount - verbCount - nounCount);
+
+  const coreGlueCount = Math.round(glueCount * 0.72);
+  const extraGlueCount = Math.max(0, glueCount - coreGlueCount);
+
+  const coreSuffixCount = Math.max(4, Math.round(suffixCount * 0.8));
+  const extraSuffixCount = Math.max(0, suffixCount - coreSuffixCount);
 
   const nounPool = includeNsfw
     ? [...STANDARD_NOUNS, ...NSFW_NOUNS, ...NSFW_NOUNS]
@@ -358,9 +437,30 @@ export function dealWordPool(size: number, includeNsfw: boolean): WordTile[] {
     return chosen;
   };
 
+  // Weighted draw for core short words allowing up to 2 copies of ultra-essential words
+  const pickWeightedCore = (source: string[], count: number, maxDuplicates = 2): string[] => {
+    const shuffled = shuffle(source);
+    const chosen: string[] = [];
+    const counts = new Map<string, number>();
+    for (const w of shuffled) {
+      if (chosen.length >= count) break;
+      const cur = counts.get(w) ?? 0;
+      if (cur < maxDuplicates) {
+        counts.set(w, cur + 1);
+        chosen.push(w);
+      }
+    }
+    while (chosen.length < count) {
+      chosen.push(source[Math.floor(Math.random() * source.length)]);
+    }
+    return chosen;
+  };
+
   const tiles: WordTile[] = [
-    ...pickUnique(GLUE_WORDS, glueCount).map((w) => makeTile(w, 'glue')),
-    ...pickRandom(SUFFIX_WORDS, suffixCount).map((w) => makeTile(w, 'suffix')),
+    ...pickWeightedCore(CORE_SHORT_WORDS, coreGlueCount, 2).map((w) => makeTile(w, 'glue')),
+    ...pickUnique(EXTRA_GLUE_WORDS, extraGlueCount).map((w) => makeTile(w, 'glue')),
+    ...pickRandom(CORE_SUFFIX_WORDS, coreSuffixCount).map((w) => makeTile(w, 'suffix')),
+    ...pickUnique(EXTRA_SUFFIX_WORDS, extraSuffixCount).map((w) => makeTile(w, 'suffix')),
     ...pickUnique(VERB_WORDS, verbCount).map((w) => makeTile(w, 'verb')),
     ...pickUnique(nounPool, nounCount).map((w) => makeTile(w, 'noun')),
     ...pickUnique(adjPool, adjCount).map((w) => makeTile(w, 'adj')),
@@ -399,10 +499,16 @@ export function refillWords(
 
   const pickByCategory = (cat: WordTile['category']): WordTile => {
     switch (cat) {
-      case 'glue':
-        return makeTile(GLUE_WORDS[Math.floor(Math.random() * GLUE_WORDS.length)], 'glue');
-      case 'suffix':
-        return makeTile(SUFFIX_WORDS[Math.floor(Math.random() * SUFFIX_WORDS.length)], 'suffix');
+      case 'glue': {
+        const useCore = Math.random() < 0.75;
+        const src = useCore ? CORE_SHORT_WORDS : EXTRA_GLUE_WORDS;
+        return makeTile(src[Math.floor(Math.random() * src.length)], 'glue');
+      }
+      case 'suffix': {
+        const useCore = Math.random() < 0.8;
+        const src = useCore ? CORE_SUFFIX_WORDS : EXTRA_SUFFIX_WORDS;
+        return makeTile(src[Math.floor(Math.random() * src.length)], 'suffix');
+      }
       case 'verb':
         return makeTile(VERB_WORDS[Math.floor(Math.random() * VERB_WORDS.length)], 'verb');
       case 'noun':
