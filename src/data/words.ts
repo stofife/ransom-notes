@@ -137,11 +137,11 @@ export const SUFFIX_WORDS: string[] = [...CORE_SUFFIX_WORDS, ...EXTRA_SUFFIX_WOR
 export const ESSENTIAL_PUNCT_WORDS: string[] = ['?', '!', ',', '.'];
 
 export const EXTRA_PUNCT_WORDS: string[] = [
+  '~', '~', '~', '~',
   '?', '?', '!', '!',
   '...', '...', '?!', '?!',
   '!!', '!!!', '???',
-  '"', '"', ':', ';', '-', '—',
-  '(', ')', '&', '/', '#', '$', '@', '*', '~', '™',
+  ':', '-', '/', '#', '@',
 ];
 
 export const PUNCT_WORDS: string[] = [...ESSENTIAL_PUNCT_WORDS, ...EXTRA_PUNCT_WORDS];
